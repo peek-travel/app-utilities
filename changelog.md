@@ -16,25 +16,23 @@ action needed; `[additive]` only adds capability.
 
 ### `BookingService.create` accepts a `resellerId` `[additive]`
 
-- **What:** `CreateBookingInput` gains an optional `resellerId?: string | null`.
-  When set, it is validated against `getResellerService().getAllChannels()` (an
-  unknown id throws before anything is created) and then sent as `channelId` on
-  the booking's `createQuoteV2` quote. The order minted from that quote inherits
-  the channel snapshot, so the created booking reads back with a matching
-  `Booking.resellerId`. Pass a channel id (`chn_…`) or an agent id (`chnag_…`).
-  Omitting it sends no channel, so existing callers are unaffected.
+- **What:** `CreateBookingInput` gains an optional `resellerId?: string | null` —
+  attach the booking to a reseller channel (`chn_…`) or agent (`chnag_…`),
+  resolved via `getResellerService().getAllChannels()`. It is validated against
+  `getAllChannels()` first (an unknown id throws before the booking is created),
+  and the created booking reads back with a matching `Booking.resellerId`.
+  Omitting it creates a direct (non-reseller) booking, so existing callers are
+  unaffected.
 - **Why:** callers need to attribute a booking to a reseller channel/agent at
-  creation time without dropping to raw GraphQL.
+  creation time.
 - **Caller action:** none to keep current behavior. To attach a reseller, pass
-  `resellerId`. It **cannot** be combined with `parentOrderId` — attaching to an
-  existing order takes the amendment path, which would drop the channel, so
-  `create` throws instead.
+  `resellerId`. It **cannot** be combined with `parentOrderId` — that throws.
 
 ### `Agent` now carries an `id` `[additive]`
 
 - **What:** the `Agent` model (reseller channel agents from
   `ResellerService.getAllChannels()`) gains an `id: string` field (the
-  `chnag_…` identifier), now selected and mapped.
+  `chnag_…` identifier).
 - **Why:** callers need the agent id to pass an agent-level `resellerId` to
   `BookingService.create`.
 - **Caller action:** none.
@@ -60,23 +58,24 @@ action needed; `[additive]` only adds capability.
   named inconsistently ("Guide 1" vs "guide 1"); both legitimately failed.
 - **Caller action:** none — more identifiers now resolve.
 
-### New `StandaloneAddOnSalesService` for `SoldItem` (`SI-…`) sales `[additive]`
+### New `StandaloneAddOnSalesService` for standalone and add-on (`SI-…`) sales `[additive]`
 
 - **What:** a new resource service, reached via
   `PeekAccessService.getStandaloneAddOnSalesService()`, with a single read:
-  `searchByTimeRange({ start, end })` → `StandaloneAddOnSale[]`. It surfaces the
-  Peek `SoldItem` sale type (display id `SI-…`) — standalone retail/POS sales,
-  booking add-on item sales, and charges — which `BookingService` never returns.
-  Results are matched by **purchase date** and fully paginated. The model mirrors
-  `Booking` where the concepts align (`itemSnapshot`/`optionQuantities` for
-  `activitySnapshot`/`ticketQuantities`, same `value`/`balance`/`order`/
-  `resellerId`) and adds `forBookingId`: `null` for a standalone sale, the parent
-  `B-…` for an add-on. Primary-guest fields are PII, populated only under
-  `fullCustomerAccess`. New exported types: `StandaloneAddOnSalesService`,
-  `StandaloneAddOnTimeRangeSearch`, `StandaloneAddOnSale`, `SoldItemSnapshot`,
-  `SoldItemOptionQuantity`, `SoldItemOrder`.
+  `searchByTimeRange({ start, end })` → `StandaloneAddOnSale[]`. It returns
+  standalone retail/POS sales, booking add-on item sales, and charges (display id
+  `SI-…`) — sales that are not `Booking`s and so are never returned by
+  `BookingService`. Results are matched by **purchase date** and fully paginated.
+  The model mirrors `Booking` where the concepts align (`itemSnapshot`/
+  `optionQuantities` in place of `activitySnapshot`/`ticketQuantities`, same
+  `value`/`balance`/`order`/`resellerId`) and adds `forBookingId`: `null` for a
+  standalone sale, the parent `B-…` for an add-on. Primary-guest fields are PII,
+  populated only under `fullCustomerAccess`. New exported types:
+  `StandaloneAddOnSalesService`, `StandaloneAddOnTimeRangeSearch`,
+  `StandaloneAddOnSale`, `SoldItemSnapshot`, `SoldItemOptionQuantity`,
+  `SoldItemOrder`.
 - **Why:** revenue reconciliation against the full Peek sales export missed
-  every `SI-…` sale, because those are not `Booking`s and had no read path.
+  every `SI-…` sale, because those are not `Booking`s.
 - **Caller action:** none — purely additive. Use the new service to read
   standalone/add-on sales; partition on `forBookingId` if you need them split.
 
@@ -86,9 +85,7 @@ action needed; `[additive]` only adds capability.
   `false`), honored by `getById`, `searchByTimeRange`, and `searchByTimeslot`.
   When `true`, each returned `Booking` carries its purchased add-ons/additional
   charges in a new `Booking.addons?: BookingAddon[]` — the same grouped shape
-  `listAddons` returns. When omitted/false the add-on selection is not requested
-  and the result is byte-for-byte unchanged. No GraphQL API change — it toggles
-  which existing fields the SDK selects.
+  `listAddons` returns. When omitted/false the result is unchanged.
 - **Why:** callers reconciling revenue or rendering a booking need its add-ons
   inline without a second `listAddons` round-trip per booking.
 - **Caller action:** none to keep current behavior. Pass `includeAddons: true`
@@ -116,17 +113,13 @@ action needed; `[additive]` only adds capability.
 ### Stricter, typed time-range validation `[breaking]`
 
 - **What:** `BookingService.searchByTimeRange` and
-  `StandaloneAddOnSalesService.searchByTimeRange` share one guard that now, before
-  any request: rejects an unparseable or impossible date (`INVALID_DATE`, e.g.
-  `2026-02-30`); requires the **start day to be strictly before the end day**
-  (`INVALID_DATE_RANGE`); caps the span at **28 days** (`DATE_RANGE_TOO_LARGE`);
-  and normalizes each bound to canonical `YYYY-MM-DDTHH:mm:ss` (milliseconds
-  dropped, timezone offsets converted to UTC) before it is sent. `BookingService`
+  `StandaloneAddOnSalesService.searchByTimeRange` now reject, before any request:
+  an unparseable or impossible date (`INVALID_DATE`, e.g. `2026-02-30`); a range
+  whose **start day is not strictly before the end day** (`INVALID_DATE_RANGE`);
+  and a span over **28 days** (`DATE_RANGE_TOO_LARGE`). `BookingService`
   additionally rejects an unknown `searchBy` (`INVALID_SEARCH_BY`). All throw
-  `InvalidInputError`. Previously any range/date was passed straight to the
-  gateway.
-- **Why:** an unbounded or malformed range pulls slow/incorrect results; one
-  shared, validated, normalized contract keeps both search surfaces consistent.
+  `InvalidInputError`; previously these were accepted.
+- **Why:** an unbounded or malformed range returns slow or incorrect results.
 - **Caller action:** keep ranges to ≤28 days with `start` day before `end` day
   and valid dates; a same-day range is no longer accepted (use the next day as
   `end`). Pass only `"purchaseDate"`/`"activityDate"` for `searchBy`.
