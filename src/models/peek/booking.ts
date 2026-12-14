@@ -8,6 +8,7 @@
  * slot, the ticket lines, lifecycle flags, money totals, and (optionally) the
  * guest list and full price breakdown.
  */
+import type { BookingAddon } from "./booking-addon.js";
 
 /** A ticket line within a booking (one resource option and its quantity). */
 export interface Ticket {
@@ -279,6 +280,18 @@ export interface Booking {
 
   /** Guests — only populated when `includeGuests` is requested. */
   guests?: Guest[];
+
+  /**
+   * Purchased add-ons/additional charges on this booking. Populated only when
+   * `includeAddons` is requested; otherwise omitted.
+   *
+   * NOTE: these amounts are **already included** in `valueAmount` /
+   * `valueDisplay` (and `outstandingBalance*`) — add-ons are ledger children of
+   * the booking, so their value is rolled into the booking total. They are a
+   * breakdown for visibility, **not additive**: never sum them onto the booking
+   * total when reconciling revenue.
+   */
+  addons?: BookingAddon[];
 }
 
 /** How to interpret the start/end range when searching bookings. */
@@ -290,6 +303,12 @@ export interface BookingReadOptions {
   includeGuests?: boolean;
   /** Include the price breakdown fields. */
   includePriceBreakdown?: boolean;
+  /**
+   * Embed the booking's purchased add-ons/additional charges in
+   * {@link Booking.addons}. Default: false. When false/omitted, the add-ons
+   * selection is not requested and the result is unchanged.
+   */
+  includeAddons?: boolean;
 }
 
 /** Parameters for searching bookings by a time range. */

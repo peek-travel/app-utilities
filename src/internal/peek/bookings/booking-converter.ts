@@ -13,6 +13,7 @@ import type {
 } from "../../../models/peek/booking.js";
 import { normalizeBookingId } from "./booking-queries.js";
 import type { BookingGuestNode, BookingNode } from "./booking-queries.js";
+import { groupBookingAddons } from "./addon-converter.js";
 
 const UNKNOWN = "unknown";
 
@@ -67,6 +68,7 @@ export function fromBookingNode(
   node: BookingNode | null | undefined,
   includeGuests = false,
   includePriceBreakdown = false,
+  includeAddons = false,
 ): Booking {
   const data = node ?? {};
   const ticketQuantities = data.ticketQuantities ?? [];
@@ -178,6 +180,7 @@ export function fromBookingNode(
     tipsBreakdown: includePriceBreakdown ? mapPrice(data.value?.tips) : undefined,
 
     guests: includeGuests ? convertGuests(data) : undefined,
+    addons: includeAddons ? groupBookingAddons(data.items ?? []) : undefined,
   };
 }
 

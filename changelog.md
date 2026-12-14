@@ -39,6 +39,22 @@ action needed; `[additive]` only adds capability.
   `BookingService.create`.
 - **Caller action:** none.
 
+### Booking reads accept `includeAddons` to embed add-ons `[additive]`
+
+- **What:** `BookingReadOptions` gains `includeAddons?: boolean` (default
+  `false`), honored by `getById`, `searchByTimeRange`, and `searchByTimeslot`.
+  When `true`, each returned `Booking` carries its purchased add-ons/additional
+  charges in a new `Booking.addons?: BookingAddon[]` — the same grouped shape
+  `listAddons` returns. When omitted/false the add-on selection is not requested
+  and the result is byte-for-byte unchanged. No GraphQL API change — it toggles
+  which existing fields the SDK selects.
+- **Why:** callers reconciling revenue or rendering a booking need its add-ons
+  inline without a second `listAddons` round-trip per booking.
+- **Caller action:** none to keep current behavior. Pass `includeAddons: true`
+  to get `Booking.addons`. **Do not** add `addons[]` amounts on top of
+  `valueAmount`/`valueDisplay` — add-ons are already included in the booking
+  total; `addons` is a breakdown for visibility, not additive.
+
 ---
 
 ## 1.3.1

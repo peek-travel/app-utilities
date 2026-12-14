@@ -3,6 +3,7 @@
  * for bookings. Internal.
  */
 import type { BookingSearchBy } from "../../../models/peek/booking.js";
+import { ADDON_ITEMS_FIELDS, type SalesAddonItemNode } from "./addon-queries.js";
 
 export const SEARCH_BY_PURCHASE_DATE: BookingSearchBy = "purchaseDate";
 export const SEARCH_BY_ACTIVITY_DATE: BookingSearchBy = "activityDate";
@@ -126,7 +127,10 @@ const BOOKING_QUESTION_ANSWERS_PII_FIELDS = `questionAnswers {
  * entirely (they come back absent → `null`/empty in the converter). The
  * operator-facing deep link, notes, money, and structural fields always stay.
  */
-export function buildBookingQueryFields(fullCustomerAccess: boolean): string {
+export function buildBookingQueryFields(
+  fullCustomerAccess: boolean,
+  includeAddons = false,
+): string {
   return `
   displayId
   id
@@ -220,6 +224,7 @@ export function buildBookingQueryFields(fullCustomerAccess: boolean): string {
       }
     }
   }
+  ${includeAddons ? ADDON_ITEMS_FIELDS : ""}
 `;
 }
 
@@ -260,12 +265,13 @@ export function buildBookingsListingQuery(
   includeGuests: boolean,
   includePriceBreakdown: boolean,
   fullCustomerAccess = true,
+  includeAddons = false,
 ): string {
   const guestsSection = includeGuests ? buildBookingGuestsFields(fullCustomerAccess) : "";
   // Inject the booking-level breakdown first: it anchors on the first `value {`,
   // which is the booking node's. The ticket-level `value` (added by the second
   // replace) must go in afterwards, or it would capture that anchor instead.
-  const baseFields = buildBookingQueryFields(fullCustomerAccess);
+  const baseFields = buildBookingQueryFields(fullCustomerAccess, includeAddons);
   const fields = includePriceBreakdown
     ? baseFields
         .replace("value {", `value { ${PRICE_BREAKDOWN_FIELDS}`)
@@ -624,6 +630,9 @@ export interface BookingNode {
   }>;
   // Present when guests are requested.
   bookingGuests?: BookingGuestNode[];
+  // Present when add-ons are requested (includeAddons) — the same `items`
+  // selection the listAddons path uses.
+  items?: SalesAddonItemNode[] | null;
 }
 
 export interface BookingsResponse {
