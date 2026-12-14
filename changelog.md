@@ -39,6 +39,41 @@ action needed; `[additive]` only adds capability.
   `BookingService.create`.
 - **Caller action:** none.
 
+### New `StandaloneAddOnSalesService` for `SoldItem` (`SI-…`) sales `[additive]`
+
+- **What:** a new resource service, reached via
+  `PeekAccessService.getStandaloneAddOnSalesService()`, with a single read:
+  `searchByTimeRange({ start, end })` → `StandaloneAddOnSale[]`. It surfaces the
+  Peek `SoldItem` sale type (display id `SI-…`) — standalone retail/POS sales,
+  booking add-on item sales, and charges — which `BookingService` never returns.
+  Results are matched by **purchase date** (inclusive ISO-8601) and fully
+  paginated; the `start`→`end` span must not exceed **28 days** (same cap as
+  `BookingService.searchByTimeRange`) — a wider range or an unparseable date
+  throws before any request. The model mirrors `Booking` where the concepts align
+  (`itemSnapshot`/`optionQuantities` for `activitySnapshot`/`ticketQuantities`,
+  same `value`/`balance`/`order`/`resellerId`) and adds `forBookingId`: `null`
+  for a standalone sale, the parent `B-…` for an add-on. Primary-guest fields
+  are PII, populated only under `fullCustomerAccess`. New exported types:
+  `StandaloneAddOnSalesService`, `StandaloneAddOnTimeRangeSearch`,
+  `StandaloneAddOnSale`, `SoldItemSnapshot`, `SoldItemOptionQuantity`,
+  `SoldItemOrder`.
+- **Why:** revenue reconciliation against the full Peek sales export missed
+  every `SI-…` sale, because those are not `Booking`s and had no read path.
+- **Caller action:** none — purely additive. Use the new service to read
+  standalone/add-on sales; partition on `forBookingId` if you need them split.
+
+### `BookingService.searchByTimeRange` caps the range at 28 days `[breaking]`
+
+- **What:** `searchByTimeRange` now validates its `start`/`end`: the span must
+  not exceed **28 days**, and both must be valid datetimes. A wider range or an
+  unparseable date throws before any request (previously any range was passed
+  straight to the gateway). The same cap now applies to the new
+  `StandaloneAddOnSalesService.searchByTimeRange`, sharing one limit.
+- **Why:** an unbounded range can pull an unreasonably large, slow result set;
+  the cap keeps the two time-range search surfaces consistent and bounded.
+- **Caller action:** split any search wider than 28 days into ≤28-day windows
+  and concatenate the results. Searches within 28 days are unaffected.
+
 ---
 
 ## 1.3.1

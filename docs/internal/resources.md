@@ -18,9 +18,23 @@ Each resource follows the same **three-file triad**:
 
 Resources: `products`, `custom-questions`, `account-users`, `resource-pools`,
 `timeslots`, `resellers`, `promo-codes`, `pricing`, `daily-notes`,
-`availability`, `memberships`, `bookings`, `reviews`, `seatmaps`. Clean data
-shapes are split by brand: Peek models in `src/models/peek/`, CNG models in
-`src/models/cng/`.
+`availability`, `memberships`, `bookings`, `standalone-addon-sales`, `reviews`,
+`seatmaps`. Clean data shapes are split by brand: Peek models in
+`src/models/peek/`, CNG models in `src/models/cng/`.
+
+`standalone-addon-sales` is a read-only triad under
+`src/internal/peek/standalone-addon-sales/` for the `SoldItem` sale type
+(standalone retail/POS, booking add-ons, and charges — display id `SI-…`), which
+is **not** a `Booking` and so is never returned by `BookingService`. Its
+`StandaloneAddOnSalesService.searchByTimeRange` reuses the shared `buildSalesQuery`
+envelope with a `... on SoldItem` body, filters by top-level
+`types` + `purchasedAtRangeUtc` (never `bookingFilter`/`primaryGuestEmail`, which
+silently drop non-booking sales), and gates the primary-guest PII block behind
+the resolved `fullCustomerAccess`. Its `searchByTimeRange` and
+`BookingService.searchByTimeRange` share one range guard —
+`assertSearchRangeWithinLimit` (`search-date-range.ts`, `MAX_SEARCH_RANGE_DAYS =
+28`) — which throws before any request when the span exceeds 28 days or a bound
+is unparseable.
 
 Seating maps are their own resource triad under `src/internal/peek/seatmaps/` —
 `seatmap-queries.ts` (query string and raw nodes, internal), the pure

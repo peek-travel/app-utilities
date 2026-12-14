@@ -120,7 +120,7 @@ describe("BookingService search", () => {
 
     const bookings = await service.searchByTimeRange({
       start: "2026-01-01T00:00:00Z",
-      end: "2026-01-31T00:00:00Z",
+      end: "2026-01-29T00:00:00Z",
       productId: "act-1",
       email: "a@x.com",
     });
@@ -131,10 +131,27 @@ describe("BookingService search", () => {
       primaryGuestEmail: string;
       bookingFilter: { activityIds: string[] };
     };
-    expect(filter.purchasedAtRangeUtc).toBe("[2026-01-01T00:00:00Z,2026-01-31T00:00:00Z]");
+    expect(filter.purchasedAtRangeUtc).toBe("[2026-01-01T00:00:00Z,2026-01-29T00:00:00Z]");
     expect(filter.primaryGuestEmail).toBe("a@x.com");
     expect(filter.bookingFilter.activityIds).toEqual(["act-1"]);
     expect(calls[1]!.variables.after).toBe("c1");
+  });
+
+  it("throws (before any request) when the time range exceeds 28 days", async () => {
+    const { service, calls } = makeService(() => listing([]));
+    await expect(
+      service.searchByTimeRange({ start: "2026-01-01T00:00:00Z", end: "2026-01-30T00:00:00Z" }),
+    ).rejects.toThrow(/must not exceed 28 days/);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("allows a range of exactly 28 days", async () => {
+    const { service, calls } = makeService(() => listing([]));
+    await service.searchByTimeRange({
+      start: "2026-01-01T00:00:00Z",
+      end: "2026-01-29T00:00:00Z",
+    });
+    expect(calls).toHaveLength(1);
   });
 
   it("uses overlapsRange for activityDate searches", async () => {

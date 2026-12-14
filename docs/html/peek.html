@@ -321,6 +321,7 @@ render({
      {name:"getReviewService",sig:"(): ReviewService",desc:"Review service (receives resolved access options)."},
      {name:"getCustomQuestionService",sig:"(): CustomQuestionService",desc:"Custom-question service."},
      {name:"getSeatmapService",sig:"(): SeatmapService",desc:"Seating-map service."},
+     {name:"getStandaloneAddOnSalesService",sig:"(): StandaloneAddOnSalesService",desc:"Standalone retail/POS + add-on item sales service (receives resolved access options)."},
      {name:"verifyPeekAuthToken",sig:"(token: string): PeekAuthTokenClaims",desc:"Verifies an app-registry JWT (HMAC signature, expiry, <code>app_registry_v2</code> issuer, <code>Joken</code> audience). Accepts a raw <code>x-peek-auth</code> header value (strips leading <code>Bearer </code>).",notes:"Throws <code>JsonWebTokenError</code> / <code>TokenExpiredError</code> / <code>NotBeforeError</code> on verification failure; claim extraction never throws (absent <code>user</code> → <code>null</code>)."}
    ]
   },
@@ -402,6 +403,15 @@ render({
    ]
   },
   {
+   name:"StandaloneAddOnSalesService",
+   file:"src/internal/peek/standalone-addon-sales/standalone-addon-sales-service.ts",
+   desc:"Reads standalone retail/POS sales and booking add-on item sales (the <code>SoldItem</code> sale type, display id <code>SI-…</code>) — a separate sale type from <code>Booking</code>, used mainly for revenue reconciliation.",
+   obtain:"PeekAccessService.getStandaloneAddOnSalesService()",
+   methods:[
+     {name:"searchByTimeRange",sig:"(input: StandaloneAddOnTimeRangeSearch): Promise&lt;StandaloneAddOnSale[]&gt;",desc:"Every standalone retail/POS and add-on item sale purchased in the range, paging through all results.",notes:"Matches by <b>purchase date</b> (<code>start</code>/<code>end</code>, inclusive ISO-8601). A standalone sale has <code>forBookingId === null</code>; an add-on carries the parent <code>B-…</code> — partition client-side if you need them split. The <code>start</code>→<code>end</code> span must not exceed 28 days (same cap as <code>BookingService</code>) — a wider range (or an unparseable date) throws before any request. Primary-guest fields are populated only under <code>fullCustomerAccess</code>."}
+   ]
+  },
+  {
    name:"PromoCodeService",
    file:"src/internal/peek/promo-codes/promo-code-service.ts",
    desc:"Promo-code operations. Page size comes from the access-service config (default 50).",
@@ -465,7 +475,7 @@ render({
    ],
    methods:[
      {name:"getById",sig:"(bookingId: string, options?: BookingReadOptions): Promise&lt;Booking | null&gt;",desc:"Single booking by id, or <code>null</code>.",notes:"Validates booking id; <code>includeGuests</code>/<code>includePriceBreakdown</code> default false."},
-     {name:"searchByTimeRange",sig:"(input: BookingTimeRangeSearch): Promise&lt;Booking[]&gt;",desc:"All bookings in a time range (paginated).",notes:"<code>searchBy</code> defaults to purchase date."},
+     {name:"searchByTimeRange",sig:"(input: BookingTimeRangeSearch): Promise&lt;Booking[]&gt;",desc:"All bookings in a time range (paginated).",notes:"<code>searchBy</code> defaults to purchase date. The <code>start</code>→<code>end</code> span must not exceed 28 days — a wider range (or an unparseable date) throws before any request."},
      {name:"searchByTimeslot",sig:"(timeslotId: string, options?: BookingReadOptions): Promise&lt;Booking[]&gt;",desc:"All bookings on a timeslot (paginated)."},
      {name:"getGuests",sig:"(bookingId: string): Promise&lt;Guest[]&gt;",desc:"Guests on a booking (primary included).",notes:"Validates booking id; guest identity fields stripped when PII off."},
      {name:"getMetaData",sig:"(bookingId: string): Promise&lt;MetaData[]&gt;",desc:"Booking custom-field metadata (its field responses); <code>[]</code> when the booking is not found or has no matching fields.",notes:"Validates booking id. Returns only fields whose slug starts with <code>integrators:&lt;integrator&gt;:</code> (set on the service via <code>getBookingService(integrator?)</code>), with that prefix stripped from the returned slug. Guest-value identity fields (name/email/DOB) are stripped when PII off."},
@@ -1188,7 +1198,7 @@ render({
   {name:"BookingTimeRangeSearch",kind:"input",file:"src/models/peek/booking.ts",extends:"BookingReadOptions",desc:"Input to <code>searchByTimeRange</code>.",
    fields:[
     {name:"start",type:"string",n:false,desc:"Range start (ISO datetime)."},
-    {name:"end",type:"string",n:false,desc:"Range end (ISO datetime)."},
+    {name:"end",type:"string",n:false,desc:"Range end (ISO datetime). The <code>start</code>→<code>end</code> span must not exceed 28 days."},
     {name:"searchBy",type:"BookingSearchBy",n:"opt",desc:"Purchase vs activity date (default purchaseDate)."},
     {name:"productId",type:"string",n:"opt",desc:"Restrict to a product id."},
     {name:"email",type:"string",n:"opt",desc:"Filter by primary guest email."},
@@ -1311,6 +1321,47 @@ render({
     {name:"formatted",type:"string",n:false,desc:"Human-formatted amount (e.g. <code>$50.00</code>)."}
    ]},
   {name:"BookingAddonMoney",kind:"type",file:"src/models/peek/booking-addon.ts",desc:"<strong>Deprecated</strong> — alias of <code>Money</code>, retained for backwards compatibility.",def:"Money"},
+  {name:"StandaloneAddOnSale",kind:"interface",file:"src/models/peek/standalone-addon-sale.ts",desc:"A standalone retail/POS sale or booking add-on (the <code>SoldItem</code> sale type, display id <code>SI-…</code>). Mirrors <code>Booking</code> where the concepts align; <code>forBookingId</code> distinguishes a standalone sale (<code>null</code>) from an add-on on a booking (set). Returned by <code>StandaloneAddOnSalesService.searchByTimeRange</code>.",
+   fields:[
+    {name:"displayId",type:"string",n:false,desc:"<code>SI-…</code> display id."},
+    {name:"id",type:"string",n:false,desc:"Gateway UUID."},
+    {name:"legacyId",type:"string | null",n:true,desc:"An alternative identifier for the sale, or <code>null</code>."},
+    {name:"itemSnapshot",type:"SoldItemSnapshot | null",n:true,desc:"The purchased item, or <code>null</code>."},
+    {name:"optionQuantities",type:"SoldItemOptionQuantity[]",n:false,desc:"Per-option quantities."},
+    {name:"forBookingId",type:"string | null",n:true,desc:"Parent booking id (<code>B-…</code>) when this item is an add-on; <code>null</code> for a standalone sale."},
+    {name:"reservationStatus",type:"string",n:false,desc:"Reservation lifecycle status."},
+    {name:"purchasedAt",type:"string",n:false,desc:"Purchase time in the account's local zone (ISO datetime)."},
+    {name:"purchasedAtUtc",type:"string",n:false,desc:"Purchase time in UTC (ISO datetime)."},
+    {name:"value",type:"{ total: Money } | null",n:true,desc:"Total value — the reconciliation figure — or <code>null</code>."},
+    {name:"balance",type:"{ total: Money } | null",n:true,desc:"Outstanding balance, or <code>null</code>."},
+    {name:"order",type:"SoldItemOrder | null",n:true,desc:"Order wrapper carrying the channel/reseller snapshot, or <code>null</code>."},
+    {name:"resellerId",type:"string | null",n:true,desc:"Reseller id derived from <code>order.channelSnapshot.id</code>, or <code>null</code>."},
+    {name:"primaryGuestName",type:"string",n:false,desc:"Primary guest name — PII; <code>\"\"</code> unless <code>fullCustomerAccess</code> is set."},
+    {name:"primaryGuestEmail",type:"string | null",n:true,desc:"Primary guest email — PII; <code>null</code> unless <code>fullCustomerAccess</code> is set."},
+    {name:"primaryGuestPhone",type:"string | null",n:true,desc:"Primary guest phone — PII; <code>null</code> unless <code>fullCustomerAccess</code> is set."}
+   ]},
+  {name:"SoldItemSnapshot",kind:"interface",file:"src/models/peek/standalone-addon-sale.ts",desc:"The purchased item's product snapshot (mirrors <code>Booking.activitySnapshot</code>).",
+   fields:[
+    {name:"id",type:"string",n:false,desc:"Gateway UUID of the item product."},
+    {name:"legacyId",type:"string | null",n:true,desc:"An alternative identifier for the item product, or <code>null</code>."},
+    {name:"name",type:"string",n:false,desc:"Item product name."}
+   ]},
+  {name:"SoldItemOptionQuantity",kind:"interface",file:"src/models/peek/standalone-addon-sale.ts",desc:"A single option and how many of it were sold (mirrors a <code>Booking.ticketQuantities</code> entry).",
+   fields:[
+    {name:"quantity",type:"number",n:false,desc:"How many of this option were sold."},
+    {name:"itemOptionSnapshot",type:"{ id: string; name: string } | null",n:true,desc:"The option's snapshot, or <code>null</code>."}
+   ]},
+  {name:"SoldItemOrder",kind:"interface",file:"src/models/peek/standalone-addon-sale.ts",desc:"The order wrapper carrying the channel/reseller snapshot (mirrors <code>Booking.order</code>).",
+   fields:[
+    {name:"displayId",type:"string",n:false,desc:"Human-facing order display id."},
+    {name:"id",type:"string",n:false,desc:"Order gateway UUID."},
+    {name:"channelSnapshot",type:"{ id: string; name: string; agent: { name: string } | null } | null",n:true,desc:"The reseller channel snapshot, or <code>null</code> for a direct sale."}
+   ]},
+  {name:"StandaloneAddOnTimeRangeSearch",kind:"input",file:"src/internal/peek/standalone-addon-sales/standalone-addon-sales-service.ts",desc:"Input to <code>StandaloneAddOnSalesService.searchByTimeRange</code>.",
+   fields:[
+    {name:"start",type:"string",n:false,desc:"Inclusive start, ISO-8601 (purchase date)."},
+    {name:"end",type:"string",n:false,desc:"Inclusive end, ISO-8601 (purchase date). The <code>start</code>→<code>end</code> span must not exceed 28 days."}
+   ]},
   {name:"BookingAddonOption",kind:"interface",file:"src/models/peek/booking-addon.ts",desc:"A live option on a booking add-on.",
    fields:[
     {name:"addonOptionId",type:"string",n:false,desc:"Item option id."},

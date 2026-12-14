@@ -41,6 +41,7 @@ import {
   ResourcePoolService,
   ReviewService,
   SeatmapService,
+  StandaloneAddOnSalesService,
   TimeslotService,
   noopLogger,
   type Logger,
@@ -61,6 +62,7 @@ import type {
   RefundInput,
   ResourcePoolMode,
   SeatmapBlockAssignment,
+  StandaloneAddOnTimeRangeSearch,
   SetMetaDataAttachmentInput,
   SetMetaDataGuestInput,
   TimeslotFilter,
@@ -191,6 +193,7 @@ interface Ctx {
   reviews: ReviewService;
   customQuestions: CustomQuestionService;
   seatmaps: SeatmapService;
+  standaloneAddOnSales: StandaloneAddOnSalesService;
 }
 
 /** Builds the internal client with the pasted token, then wires every service. */
@@ -262,6 +265,7 @@ function buildContext(authToken: string): Ctx {
     reviews: new ReviewService(client, accessOptions),
     customQuestions: new CustomQuestionService(client),
     seatmaps: new SeatmapService(client, accessOptions),
+    standaloneAddOnSales: new StandaloneAddOnSalesService(client, fullCustomerAccess),
   };
 }
 
@@ -366,6 +370,9 @@ const REGISTRY: FnSpec[] = [
   { name: "setMetaDataAssignedProduct", group: "bookings", desc: "Upsert the assigned_product metadata field.", params: [p("bookingId", "string", "Booking id"), p("productName", "string", "Product name")], run: (c, [id, n]) => c.bookings.setMetaDataAssignedProduct(id as string, n as string) },
   { name: "setMetaDataAssignedEmployee", group: "bookings", desc: "Upsert the assigned_employee metadata field.", params: [p("bookingId", "string", "Booking id"), p("employeeName", "string", "Employee name")], run: (c, [id, n]) => c.bookings.setMetaDataAssignedEmployee(id as string, n as string) },
   { name: "setMetaDataInsurancePurchased", group: "bookings", desc: "Upsert the insurance_purchased metadata field.", params: [p("bookingId", "string", "Booking id"), p("insurancePurchased", "boolean", "true|false")], run: (c, [id, b]) => c.bookings.setMetaDataInsurancePurchased(id as string, b as boolean) },
+
+  // ── standalone add-on sales ──
+  { name: "searchStandaloneAddOnSalesByTimeRange", group: "standalone-add-on-sales", desc: "Standalone retail/POS + add-on item (SI-) sales in a purchase-date range.", params: [p("input", "json", "StandaloneAddOnTimeRangeSearch JSON")], run: (c, [i]) => c.standaloneAddOnSales.searchByTimeRange(i as StandaloneAddOnTimeRangeSearch) },
 
   // ── reviews ──
   { name: "getReviews", group: "reviews", desc: "Reviews for an activity.", params: [p("productId", "string", "Activity id"), p("reviewCount", "number", "Optional page size", false), p("reviewOffset", "number", "Optional offset", false)], run: (c, [id, n, o]) => c.reviews.getReviews(id as string, n as number | undefined, o as number | undefined) },

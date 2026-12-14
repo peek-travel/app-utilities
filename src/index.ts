@@ -70,6 +70,9 @@ export {
   verifyInstallWebhook,
 } from "./internal/peek/installs/install-webhook.js";
 
+export { StandaloneAddOnSalesService } from "./internal/peek/standalone-addon-sales/standalone-addon-sales-service.js";
+export type { StandaloneAddOnTimeRangeSearch } from "./internal/peek/standalone-addon-sales/standalone-addon-sales-service.js";
+
 export { ReviewService } from "./internal/peek/reviews/review-service.js";
 
 export { CustomQuestionService } from "./internal/peek/custom-questions/custom-question-service.js";
@@ -212,6 +215,12 @@ export type {
   BookingAddonsMutationResult,
 } from "./models/peek/booking-addon.js";
 export type { Money } from "./models/peek/money.js";
+export type {
+  SoldItemSnapshot,
+  SoldItemOptionQuantity,
+  SoldItemOrder,
+  StandaloneAddOnSale,
+} from "./models/peek/standalone-addon-sale.js";
 export type { Guide, ProductReviewSummary, Review } from "./models/peek/review.js";
 export type { Waiver } from "./models/peek/waiver.js";
 export { INSTALL_STATUSES } from "./models/peek/install.js";

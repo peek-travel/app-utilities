@@ -41,6 +41,7 @@ import {
 import { PromoCodeService } from "./internal/peek/promo-codes/promo-code-service.js";
 import { PricingService } from "./internal/peek/pricing/pricing-service.js";
 import { SeatmapService } from "./internal/peek/seatmaps/seatmap-service.js";
+import { StandaloneAddOnSalesService } from "./internal/peek/standalone-addon-sales/standalone-addon-sales-service.js";
 import {
   V2_EXTENDABLE_SLUG,
   peekApiEndpoints,
@@ -199,6 +200,7 @@ export class PeekAccessService {
   private reviewService?: ReviewService;
   private customQuestionService?: CustomQuestionService;
   private seatmapService?: SeatmapService;
+  private standaloneAddOnSalesService?: StandaloneAddOnSalesService;
 
   constructor(config: PeekAccessServiceConfig) {
     const hasApiUrl = !!config.apiUrl;
@@ -462,6 +464,23 @@ export class PeekAccessService {
       this.seatmapService = new SeatmapService(this.client, this.accessOptions);
     }
     return this.seatmapService;
+  }
+
+  /**
+   * Returns the {@link StandaloneAddOnSalesService} for this install, bound to
+   * the shared authenticated transport. The instance is created lazily and
+   * reused. It reads `SoldItem` sales (standalone retail/POS, booking add-ons,
+   * and charges — `SI-…`), which `BookingService` never returns; primary-guest
+   * PII is gated by the install's `fullCustomerAccess`.
+   */
+  getStandaloneAddOnSalesService(): StandaloneAddOnSalesService {
+    if (!this.standaloneAddOnSalesService) {
+      this.standaloneAddOnSalesService = new StandaloneAddOnSalesService(
+        this.client,
+        this.accessOptions.fullCustomerAccess,
+      );
+    }
+    return this.standaloneAddOnSalesService;
   }
 
   // ─── Product short-forms ─────────────────────────────────────────────────

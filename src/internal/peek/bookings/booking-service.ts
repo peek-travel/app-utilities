@@ -9,6 +9,7 @@ import { SALES_ENDPOINT } from "../gateway-endpoints.js";
 import type { GraphQLBody, GraphQLClient } from "../graphql-client.js";
 import type { ProductService } from "../products/product-service.js";
 import type { ResellerService } from "../resellers/reseller-service.js";
+import { assertSearchRangeWithinLimit } from "../search-date-range.js";
 import {
   resolveAccessOptions,
   type AccessOptions,
@@ -281,6 +282,7 @@ export class BookingService {
 
   /** Returns all bookings matching a time range (paginated). */
   async searchByTimeRange(input: BookingTimeRangeSearch): Promise<Booking[]> {
+    assertSearchRangeWithinLimit(input.start, input.end);
     const includeGuests = input.includeGuests ?? false;
     const includePriceBreakdown = input.includePriceBreakdown ?? false;
 
