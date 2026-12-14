@@ -7,6 +7,7 @@ import {
 } from "../../../src/internal/peek/graphql-client.js";
 import { peekApiEndpoints } from "../../../src/internal/peek/gateway-endpoints.js";
 import type { ProductService } from "../../../src/internal/peek/products/product-service.js";
+import { ResellerService } from "../../../src/internal/peek/resellers/reseller-service.js";
 import type { AccessOptions } from "../../../src/access-options.js";
 import { PiiAccessDisabledError } from "../../../src/errors.js";
 import { noopLogger } from "../../../src/logger.js";
@@ -50,10 +51,11 @@ function makeService(
     getAllProducts: async () => addOnProducts,
     getCustomQuestions: async () => customQuestions,
   } as unknown as ProductService;
+  const client = new GraphQLClient(options);
   return {
     service: new BookingService(
-      new GraphQLClient(options),
-      { productService },
+      client,
+      { productService, resellerService: new ResellerService(client) },
       { accessOptions, integrator },
     ),
     calls,
@@ -1209,6 +1211,9 @@ describe("BookingService.create", () => {
 
   function createHandler(overrides: Partial<Record<string, unknown>> = {}): Handler {
     return (query) => {
+      if (query.includes("channels")) {
+        return overrides.channels ?? { data: { channels: [] } };
+      }
       if (query.includes("createQuoteV2")) {
         return overrides.quote ?? { data: { createQuoteV2: { errors: null, quote: { id: "q-1" } } } };
       }
@@ -1391,6 +1396,74 @@ describe("BookingService.create", () => {
     await expect(
       service.create({ ...validCreate, promoCode: "   ", parentOrderId: "o_parent" }),
     ).resolves.toBeDefined();
+  });
+
+  // A channels payload carrying one channel (`chn_1`) with one agent
+  // (`chnag_1`) — used to validate a supplied `resellerId`.
+  const CHANNELS = {
+    data: {
+      channels: [
+        {
+          id: "chn_1",
+          name: "Acme Tours",
+          notes: null,
+          pricingModel: "NET",
+          state: "ACTIVE",
+          type: "RESELLER",
+          agents: { edges: [{ node: { id: "chnag_1", email: null, name: "Agent A", internalNotes: null, phone: null } }] },
+        },
+      ],
+    },
+  };
+
+  function quoteChannelId(calls: RecordedCall[]) {
+    const quoteInput = (calls.find((c) => c.query.includes("createQuoteV2"))!.variables.input as {
+      quoteInput: { channelId?: string };
+    }).quoteInput;
+    return quoteInput.channelId;
+  }
+
+  it("sends a validated channel resellerId as quoteInput.channelId", async () => {
+    const { service, calls } = makeService(createHandler({ channels: CHANNELS }));
+
+    await service.create({ ...validCreate, resellerId: "chn_1" });
+
+    expect(quoteChannelId(calls)).toBe("chn_1");
+  });
+
+  it("validates and sends an agent-level resellerId (chnag_…)", async () => {
+    const { service, calls } = makeService(createHandler({ channels: CHANNELS }));
+
+    await service.create({ ...validCreate, resellerId: "chnag_1" });
+
+    expect(quoteChannelId(calls)).toBe("chnag_1");
+  });
+
+  it("throws on an unknown resellerId without creating a quote", async () => {
+    const { service, calls } = makeService(createHandler({ channels: CHANNELS }));
+
+    await expect(service.create({ ...validCreate, resellerId: "chn_nope" })).rejects.toThrow(
+      /resellerId 'chn_nope' is not a known reseller channel or agent/,
+    );
+    expect(calls.every((c) => !c.query.includes("createQuoteV2"))).toBe(true);
+  });
+
+  it("rejects resellerId combined with parentOrderId before any network call", async () => {
+    const { service, calls } = makeService(createHandler({ channels: CHANNELS }));
+
+    await expect(
+      service.create({ ...validCreate, resellerId: "chn_1", parentOrderId: "o_parent" }),
+    ).rejects.toThrow(/resellerId cannot be combined with parentOrderId/);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("omits channelId and never queries channels when resellerId is not set", async () => {
+    const { service, calls } = makeService(createHandler({ channels: CHANNELS }));
+
+    await service.create(validCreate);
+
+    expect(quoteChannelId(calls)).toBeUndefined();
+    expect(calls.every((c) => !c.query.includes("channels"))).toBe(true);
   });
 
   // Handler for the amend path (createQuoteFromOrder → updateQuoteV2 →
@@ -1685,7 +1758,7 @@ describe("BookingService.create", () => {
       fetchFn,
     });
     return {
-      service: new BookingService(client, { productService }, { accessOptions: { fullCustomerAccess: true } }),
+      service: new BookingService(client, { productService, resellerService: new ResellerService(client) }, { accessOptions: { fullCustomerAccess: true } }),
       calls,
       questionFetchCount: () => fetchCount,
     };
@@ -1827,7 +1900,7 @@ describe("BookingService access options (fullCustomerAccess)", () => {
       fetchFn,
     });
     const productService = { getAllProducts: async () => [] } as unknown as ProductService;
-    const service = new BookingService(client, { productService });
+    const service = new BookingService(client, { productService, resellerService: new ResellerService(client) });
     await expect(service.getPaymentsOnFile("b_1")).rejects.toThrow(PiiAccessDisabledError);
     expect(calls).toHaveLength(0);
   });

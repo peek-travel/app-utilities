@@ -18,6 +18,7 @@ describe("fromChannelsResponse", () => {
             edges: [
               {
                 node: {
+                  id: "chnag_a",
                   email: "a@acme.com",
                   name: "Agent A",
                   internalNotes: "vip",
@@ -39,7 +40,7 @@ describe("fromChannelsResponse", () => {
         state: "ACTIVE",
         type: "RESELLER",
         agents: [
-          { email: "a@acme.com", name: "Agent A", internalNotes: "vip", phone: "+1" },
+          { id: "chnag_a", email: "a@acme.com", name: "Agent A", internalNotes: "vip", phone: "+1" },
         ],
       },
     ]);

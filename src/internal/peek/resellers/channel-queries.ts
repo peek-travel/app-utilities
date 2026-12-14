@@ -13,6 +13,7 @@ export const CHANNELS_QUERY = `
       agents(first: $first) {
         edges {
           node {
+            id
             email
             name
             internalNotes
@@ -31,6 +32,7 @@ export const CHANNELS_QUERY = `
 
 /** A single agent node. */
 export interface AgentNode {
+  id: string;
   email: string | null;
   name: string;
   internalNotes: string | null;

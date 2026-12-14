@@ -12,6 +12,35 @@ action needed; `[additive]` only adds capability.
 
 ---
 
+## Unreleased
+
+### `BookingService.create` accepts a `resellerId` `[additive]`
+
+- **What:** `CreateBookingInput` gains an optional `resellerId?: string | null`.
+  When set, it is validated against `getResellerService().getAllChannels()` (an
+  unknown id throws before anything is created) and then sent as `channelId` on
+  the booking's `createQuoteV2` quote. The order minted from that quote inherits
+  the channel snapshot, so the created booking reads back with a matching
+  `Booking.resellerId`. Pass a channel id (`chn_…`) or an agent id (`chnag_…`).
+  Omitting it sends no channel, so existing callers are unaffected.
+- **Why:** callers need to attribute a booking to a reseller channel/agent at
+  creation time without dropping to raw GraphQL.
+- **Caller action:** none to keep current behavior. To attach a reseller, pass
+  `resellerId`. It **cannot** be combined with `parentOrderId` — attaching to an
+  existing order takes the amendment path, which would drop the channel, so
+  `create` throws instead.
+
+### `Agent` now carries an `id` `[additive]`
+
+- **What:** the `Agent` model (reseller channel agents from
+  `ResellerService.getAllChannels()`) gains an `id: string` field (the
+  `chnag_…` identifier), now selected and mapped.
+- **Why:** callers need the agent id to pass an agent-level `resellerId` to
+  `BookingService.create`.
+- **Caller action:** none.
+
+---
+
 ## 1.3.1
 
 ### Internal GQL Update

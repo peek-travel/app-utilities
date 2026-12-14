@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { SALES_ENDPOINT } from "../gateway-endpoints.js";
 import type { GraphQLBody, GraphQLClient } from "../graphql-client.js";
 import type { ProductService } from "../products/product-service.js";
+import type { ResellerService } from "../resellers/reseller-service.js";
 import {
   resolveAccessOptions,
   type AccessOptions,
@@ -151,9 +152,12 @@ export interface BookingServiceOptions {
   integrator?: string;
 }
 
-/** Dependencies the {@link BookingService} composes for add-on resolution. */
+/** Dependencies the {@link BookingService} composes. */
 export interface BookingServiceDeps {
+  /** Used to resolve an add-on's parent item and the activity currency. */
   productService: ProductService;
+  /** Used to validate a `resellerId` against the account's channels/agents. */
+  resellerService: ResellerService;
 }
 
 /** Input for adding or removing an add-on on a booking. */
@@ -202,6 +206,9 @@ const ERROR_AMEND_NO_MATCHING_BOOKING =
   "Amended order did not contain a booking matching the created refid";
 const ERROR_PROMO_CODE_WITH_PARENT_ORDER =
   "promoCode cannot be combined with parentOrderId (the amendment path does not create a quote)";
+const ERROR_RESELLER_WITH_PARENT_ORDER =
+  "resellerId cannot be combined with parentOrderId: attaching to an existing order " +
+  "takes the amendment path and would drop the reseller";
 
 export class BookingService {
   private readonly pageSize: number;
@@ -1030,6 +1037,10 @@ export class BookingService {
   async create(input: CreateBookingInput): Promise<CreatedBooking> {
     validateCreateInput(input);
 
+    // A reseller id, when supplied, must name a real channel/agent on this
+    // account — reject an unknown one before any quote exists.
+    await this.validateResellerId(input.resellerId);
+
     // Split the optional list price across the tickets up front — a malformed
     // amount throws here, before any quote exists.
     const ticketCount = input.tickets.reduce((count, ticket) => count + ticket.quantity, 0);
@@ -1091,6 +1102,11 @@ export class BookingService {
     }
 
     const quoteInput: Record<string, unknown> = { bookingQuotes: [bookingQuote] };
+    if (input.resellerId) {
+      // The order minted from this quote inherits the channel snapshot, so the
+      // created booking reads back with a matching `resellerId`.
+      quoteInput.channelId = input.resellerId;
+    }
     const promoCode = resolvePromoCode(input);
     if (promoCode) {
       // The gateway validates and prices the code; we mint a fresh refid per
@@ -1282,6 +1298,31 @@ export class BookingService {
   }
 
   /**
+   * Validates `resellerId` against the account's reseller channels and their
+   * agents. A `null`/`undefined`/empty id is a no-op (a direct booking). An
+   * unknown id throws before any quote is created; a known channel id (`chn_…`)
+   * or agent id (`chnag_…`) passes.
+   */
+  private async validateResellerId(resellerId?: string | null): Promise<void> {
+    if (!resellerId) {
+      return;
+    }
+    const channels = await this.deps.resellerService.getAllChannels();
+    const validIds = new Set<string>();
+    for (const channel of channels) {
+      validIds.add(channel.id);
+      for (const agent of channel.agents) {
+        validIds.add(agent.id);
+      }
+    }
+    if (!validIds.has(resellerId)) {
+      throw new Error(
+        `resellerId '${resellerId}' is not a known reseller channel or agent`,
+      );
+    }
+  }
+
+  /**
    * Resolves an activity's ISO currency via the product service, falling back to
    * {@link DEFAULT_CURRENCY} when the activity (or its currency) can't be found.
    */
@@ -1439,6 +1480,9 @@ function validateCreateInput(input: CreateBookingInput): void {
     assertOrderId(input.parentOrderId);
     if (resolvePromoCode(input)) {
       throw new Error(ERROR_PROMO_CODE_WITH_PARENT_ORDER);
+    }
+    if (input.resellerId) {
+      throw new Error(ERROR_RESELLER_WITH_PARENT_ORDER);
     }
   }
 }
