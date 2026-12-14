@@ -118,6 +118,31 @@ export class PiiAccessDisabledError extends Error {
 }
 
 /**
+ * Thrown when caller-supplied input violates an SDK input convention (a bad
+ * currency, an out-of-range date span, an unknown enum value, …) — i.e. a
+ * client error, not a gateway or transport failure. It is raised **before** any
+ * network call, so a consumer can `instanceof InvalidInputError` it and map to
+ * an HTTP **400** rather than a generic 500.
+ *
+ * `code` is a stable machine-readable string (e.g. `"DATE_RANGE_TOO_LARGE"`,
+ * `"INVALID_CURRENCY"`) safe to branch on; `field` names the offending input
+ * when there is a single one (e.g. `"currency"`, `"date"`, `"range"`).
+ */
+export class InvalidInputError extends Error {
+  /** The offending input field, when a single one applies. */
+  public readonly field?: string;
+  /** Stable machine-readable code for this violation. */
+  public readonly code: string;
+
+  constructor(message: string, opts: { field?: string; code: string }) {
+    super(message);
+    this.name = "InvalidInputError";
+    this.field = opts.field;
+    this.code = opts.code;
+  }
+}
+
+/**
  * Thrown when the Peek gateway returns a seatmap `display.type` the package does
  * not recognize. The known set is small and gateway-owned
  * ({@link SEATMAP_DISPLAY_TYPES}); rather than silently widening the clean

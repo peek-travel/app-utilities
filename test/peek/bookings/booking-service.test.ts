@@ -9,7 +9,7 @@ import { peekApiEndpoints } from "../../../src/internal/peek/gateway-endpoints.j
 import type { ProductService } from "../../../src/internal/peek/products/product-service.js";
 import { ResellerService } from "../../../src/internal/peek/resellers/reseller-service.js";
 import type { AccessOptions } from "../../../src/access-options.js";
-import { PiiAccessDisabledError } from "../../../src/errors.js";
+import { InvalidInputError, PiiAccessDisabledError } from "../../../src/errors.js";
 import { noopLogger } from "../../../src/logger.js";
 import type { Product } from "../../../src/models/peek/product.js";
 import type { CustomQuestion } from "../../../src/models/peek/custom-question.js";
@@ -131,7 +131,7 @@ describe("BookingService search", () => {
       primaryGuestEmail: string;
       bookingFilter: { activityIds: string[] };
     };
-    expect(filter.purchasedAtRangeUtc).toBe("[2026-01-01T00:00:00Z,2026-01-29T00:00:00Z]");
+    expect(filter.purchasedAtRangeUtc).toBe("[2026-01-01T00:00:00,2026-01-29T00:00:00]");
     expect(filter.primaryGuestEmail).toBe("a@x.com");
     expect(filter.bookingFilter.activityIds).toEqual(["act-1"]);
     expect(calls[1]!.variables.after).toBe("c1");
@@ -162,7 +162,7 @@ describe("BookingService search", () => {
       searchBy: "activityDate",
     });
     const filter = calls[0]!.variables.filter as { bookingFilter: { overlapsRange: string } };
-    expect(filter.bookingFilter.overlapsRange).toBe("[2026-01-01,2026-01-02]");
+    expect(filter.bookingFilter.overlapsRange).toBe("[2026-01-01T00:00:00,2026-01-02T00:00:00]");
   });
 
   it("supports a search-string-only filter with no booking filter", async () => {
@@ -185,6 +185,78 @@ describe("BookingService search", () => {
     await service.searchByTimeslot("act-1|ts-1");
     const filter = calls[0]!.variables.filter as { bookingFilter: { timeslotRefid: string } };
     expect(filter.bookingFilter.timeslotRefid).toBe("act-1|ts-1");
+  });
+});
+
+describe("BookingService input validation (InvalidInputError)", () => {
+  const svc = () => makeService(() => listing([])).service;
+
+  it("searchByTimeRange rejects an unknown searchBy before any request", async () => {
+    const { service, calls } = makeService(() => listing([]));
+    await expect(
+      service.searchByTimeRange({
+        start: "2026-01-01",
+        end: "2026-01-10",
+        searchBy: "foo" as never,
+      }),
+    ).rejects.toMatchObject({ name: "InvalidInputError", code: "INVALID_SEARCH_BY" });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("validateMakePaymentInput throws INVALID_CURRENCY for a bad currency", () => {
+    let thrown: unknown;
+    try {
+      svc().validateMakePaymentInput({
+        bookingId: "b_1",
+        paymentSourceId: "custom/other",
+        amount: "10.00",
+        currency: "usd",
+        idempotencyKey: "k",
+      });
+    } catch (e) {
+      thrown = e;
+    }
+    expect(thrown).toBeInstanceOf(InvalidInputError);
+    expect((thrown as InvalidInputError).code).toBe("INVALID_CURRENCY");
+    expect((thrown as InvalidInputError).field).toBe("currency");
+  });
+
+  it("validateRefundInput throws INVALID_PAYMENT_ID for a bad payment id", () => {
+    expect(() =>
+      svc().validateRefundInput({
+        bookingId: "b_1",
+        paymentId: "x",
+        amount: "10.00",
+        currency: "USD",
+        idempotencyKey: "k",
+      }),
+    ).toThrow(InvalidInputError);
+  });
+
+  it("validateCreateInput throws INVALID_EMAIL for a malformed guest email", () => {
+    let thrown: unknown;
+    try {
+      svc().validateCreateInput({
+        activityId: "a",
+        availabilityTimeId: "t",
+        tickets: [{ resourceOptionId: "r", quantity: 1 }],
+        guest: { name: "Sam", email: "not-an-email" },
+      });
+    } catch (e) {
+      thrown = e;
+    }
+    expect((thrown as InvalidInputError).code).toBe("INVALID_EMAIL");
+  });
+
+  it("validateCreateInput throws MISSING_REQUIRED_FIELD when activityId is missing", () => {
+    expect(() =>
+      svc().validateCreateInput({
+        activityId: "",
+        availabilityTimeId: "t",
+        tickets: [{ resourceOptionId: "r", quantity: 1 }],
+        guest: { name: "Sam" },
+      }),
+    ).toThrow(InvalidInputError);
   });
 });
 
@@ -1396,6 +1468,14 @@ describe("BookingService.create", () => {
     await service.create({ ...validCreate, promoCode });
 
     expect(quotePromoCodes(calls)).toBeUndefined();
+  });
+
+  it("rejects a malformed guest email before any network call", async () => {
+    const { service, calls } = makeService(createHandler());
+    await expect(
+      service.create({ ...validCreate, guest: { name: "Ada", email: "not-an-email" } }),
+    ).rejects.toMatchObject({ name: "InvalidInputError", code: "INVALID_EMAIL" });
+    expect(calls).toHaveLength(0);
   });
 
   it("rejects a promo code combined with parentOrderId before any network call", async () => {

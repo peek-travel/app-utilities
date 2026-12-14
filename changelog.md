@@ -62,17 +62,64 @@ action needed; `[additive]` only adds capability.
 - **Caller action:** none — purely additive. Use the new service to read
   standalone/add-on sales; partition on `forBookingId` if you need them split.
 
-### `BookingService.searchByTimeRange` caps the range at 28 days `[breaking]`
+### New `InvalidInputError` for client-input violations `[additive]`
 
-- **What:** `searchByTimeRange` now validates its `start`/`end`: the span must
-  not exceed **28 days**, and both must be valid datetimes. A wider range or an
-  unparseable date throws before any request (previously any range was passed
-  straight to the gateway). The same cap now applies to the new
-  `StandaloneAddOnSalesService.searchByTimeRange`, sharing one limit.
-- **Why:** an unbounded range can pull an unreasonably large, slow result set;
-  the cap keeps the two time-range search surfaces consistent and bounded.
-- **Caller action:** split any search wider than 28 days into ≤28-day windows
-  and concatenate the results. Searches within 28 days are unaffected.
+- **What:** a new exported error class, `InvalidInputError extends Error`, with a
+  stable machine-readable `code` (e.g. `"DATE_RANGE_TOO_LARGE"`,
+  `"INVALID_CURRENCY"`) and an optional `field`. The SDK's input-convention
+  checks now throw it (instead of a plain `Error`) **before any network call**,
+  so a consumer can `instanceof InvalidInputError` / branch on `.code` and map to
+  HTTP **400** rather than a generic 500. `BookingService` also exposes pure
+  validators — `validateCreateInput`, `validateMakePaymentInput`,
+  `validateRefundInput` — that throw `InvalidInputError`; the mutating methods
+  call them internally, so a dry-run consumer can pre-flight the same checks
+  without executing.
+- **Why:** plain `Error`s map to 500, so consumers could not delegate their 400
+  input checks to the SDK.
+- **Caller action:** none to keep working (`InvalidInputError` is an `Error`).
+  To map to 400, catch `InvalidInputError` and read `.code`/`.field`.
+
+### Stricter, typed time-range validation `[breaking]`
+
+- **What:** `BookingService.searchByTimeRange` and
+  `StandaloneAddOnSalesService.searchByTimeRange` share one guard that now, before
+  any request: rejects an unparseable or impossible date (`INVALID_DATE`, e.g.
+  `2026-02-30`); requires the **start day to be strictly before the end day**
+  (`INVALID_DATE_RANGE`); caps the span at **28 days** (`DATE_RANGE_TOO_LARGE`);
+  and normalizes each bound to canonical `YYYY-MM-DDTHH:mm:ss` (milliseconds
+  dropped, timezone offsets converted to UTC) before it is sent. `BookingService`
+  additionally rejects an unknown `searchBy` (`INVALID_SEARCH_BY`). All throw
+  `InvalidInputError`. Previously any range/date was passed straight to the
+  gateway.
+- **Why:** an unbounded or malformed range pulls slow/incorrect results; one
+  shared, validated, normalized contract keeps both search surfaces consistent.
+- **Caller action:** keep ranges to ≤28 days with `start` day before `end` day
+  and valid dates; a same-day range is no longer accepted (use the next day as
+  `end`). Pass only `"purchaseDate"`/`"activityDate"` for `searchBy`.
+
+### `TimeslotService.getForDay` validates `date` and `filter` `[breaking]`
+
+- **What:** `getForDay` now throws `InvalidInputError` when `date` (after
+  collapsing an ISO datetime to its day) is not `YYYY-MM-DD` (`INVALID_DATE`) or
+  when `filter` is not `"all"`/`"withBookings"`/`"withoutBookings"`
+  (`INVALID_FILTER`). Previously a malformed date/filter was passed through.
+- **Why:** fail fast with a 400-mappable error instead of an opaque gateway error.
+- **Caller action:** pass a `YYYY-MM-DD` (or ISO datetime) date and a valid
+  filter; both were already the documented contract.
+
+### Booking `create` and membership purchase validate contact fields as `InvalidInputError` `[breaking]`
+
+- **What:** `BookingService.create` now validates the primary guest's `email`
+  (`INVALID_EMAIL`), `phone` (`INVALID_PHONE`), and `country` (`INVALID_COUNTRY`,
+  a 2-letter code) when provided — previously unvalidated and passed to the
+  gateway. `MembershipService.purchase`'s existing email/phone/country checks now
+  throw `InvalidInputError` (per-field, fail-fast) instead of a combined plain
+  `Error`.
+- **Why:** consistent, 400-mappable validation of customer contact fields across
+  booking and membership creation.
+- **Caller action:** none for valid input. If you parsed `MembershipService`'s
+  combined error message, switch to catching `InvalidInputError` and reading
+  `.field`/`.code` (one error at a time now).
 
 ---
 

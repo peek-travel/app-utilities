@@ -245,6 +245,7 @@ export {
   CngApiError,
   CngPermissionError,
   InstallWebhookError,
+  InvalidInputError,
   PeekGraphQLError,
   PeekHttpError,
   PiiAccessDisabledError,

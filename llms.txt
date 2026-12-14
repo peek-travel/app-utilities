@@ -297,7 +297,13 @@ default (`<baseUrl>/<appId>` as the base). `createAccessServiceForInstall` route
 All are exported from the package root `.`; REST paths and raw response shapes
 stay internal.
 
-## Input conventions (enforced in the service layer; violations throw plain Error)
+## Input conventions (enforced in the service layer; violations throw `InvalidInputError`)
+
+Client-input violations throw the exported `InvalidInputError` (extends `Error`;
+stable `.code`, optional `.field`) **before any network call** — catch it and map
+to HTTP 400. `BookingService` exposes pure pre-flight validators that throw it
+without executing: `validateCreateInput`, `validateMakePaymentInput`,
+`validateRefundInput` (the mutating methods run them internally).
 
 - Booking ids normalized (lowercased, `-`→`_`): `B-ABC123` == `b_abc123`.
   Payment/refund need an id resolving to `b_…`.
@@ -306,6 +312,17 @@ stay internal.
 - Payment source ids: `ps_…` or `cash/cash` | `custom/other` | `custom/voucher`.
   Payment ids (refunds): `pmt_…`.
 - Idempotency key required on `makePayment`, `refund`, `create({markAsPaid:true})`.
+- Time-range searches (`BookingService`/`StandaloneAddOnSalesService`
+  `searchByTimeRange`): each bound a real date-only or ISO datetime (impossible
+  dates like `2026-02-30` throw `INVALID_DATE`); start day strictly before end day
+  (`INVALID_DATE_RANGE`); span ≤ **28 days** (`DATE_RANGE_TOO_LARGE`); bounds
+  normalized to canonical UTC `YYYY-MM-DDTHH:mm:ss` before querying. Booking
+  `searchBy` must be `purchaseDate`/`activityDate` (`INVALID_SEARCH_BY`).
+- `getForDay` date must collapse to `YYYY-MM-DD` (`INVALID_DATE`); `filter` must be
+  `all`/`withBookings`/`withoutBookings` (`INVALID_FILTER`).
+- Guest/purchaser contact fields (`create` guest, `purchaseMembership`): `email`
+  (`INVALID_EMAIL`), `phone` (`INVALID_PHONE`), `country` 2-letter (`INVALID_COUNTRY`)
+  validated when provided.
 - `create()` uses pre-resolved ids for product/ticket/time (resolve via product
   + availability services); no free-text matching there. The one exception is
   `CreateBookingInput.customQuestionAnswers?: CustomQuestionAnswerInput[]`
@@ -333,7 +350,9 @@ stay internal.
   418/429 with no GraphQL `errors` — e.g. 401/404/5xx; carries `.statusCode`,
   `.url`, and raw `.body`; surfaced before JSON parsing so non-JSON error pages
   keep their status), `PiiAccessDisabledError` (a payment/booking-modification op
-  was called without `fullCustomerAccess`), `InstallWebhookError` (extends
+  was called without `fullCustomerAccess`), `InvalidInputError` (a client-input
+  convention violation — stable `.code` + optional `.field`; thrown before any
+  network call so it maps cleanly to HTTP 400), `InstallWebhookError` (extends
   `JsonWebTokenError`; `parseInstallWebhook`: the token has no `sub`, the body `install_id` is not
   equal to it, or the body `apiUrl` is not a Peek-owned domain; `.reason`), the REST-sibling `CngApiError` /
   `AcmeApiError`, and `CngPermissionError` (CNG HTTP 403; `.permissions`,

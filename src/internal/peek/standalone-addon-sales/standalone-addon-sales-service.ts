@@ -8,7 +8,7 @@
 import { SALES_ENDPOINT } from "../gateway-endpoints.js";
 import type { GraphQLBody, GraphQLClient } from "../graphql-client.js";
 import type { StandaloneAddOnSale } from "../../../models/peek/standalone-addon-sale.js";
-import { assertSearchRangeWithinLimit } from "../search-date-range.js";
+import { validateSearchRange } from "../search-date-range.js";
 import { fromSoldItemNode } from "./standalone-addon-sale-converter.js";
 import {
   buildStandaloneAddOnSalesQuery,
@@ -66,7 +66,7 @@ export class StandaloneAddOnSalesService {
   async searchByTimeRange(
     input: StandaloneAddOnTimeRangeSearch,
   ): Promise<StandaloneAddOnSale[]> {
-    assertSearchRangeWithinLimit(input.start, input.end);
+    const { start, end } = validateSearchRange(input.start, input.end);
     const query = buildStandaloneAddOnSalesQuery(this.fullCustomerAccess);
     const results: StandaloneAddOnSale[] = [];
     let after: string | null = null;
@@ -77,8 +77,8 @@ export class StandaloneAddOnSalesService {
           SALES_ENDPOINT,
           query,
           buildStandaloneAddOnSalesVariables({
-            startDateTime: input.start,
-            endDateTime: input.end,
+            startDateTime: start,
+            endDateTime: end,
             after,
             pageSize: this.pageSize,
           }),

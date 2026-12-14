@@ -12,7 +12,9 @@ import {
   type TimeslotServiceDeps,
 } from "../../../src/internal/peek/timeslots/timeslot-service.js";
 import { noopLogger } from "../../../src/logger.js";
+import { InvalidInputError } from "../../../src/errors.js";
 import type { ResourcePool } from "../../../src/models/peek/resource-pool.js";
+import type { TimeslotFilter } from "../../../src/models/peek/timeslot.js";
 
 interface RecordedCall {
   url: string;
@@ -139,6 +141,25 @@ describe("TimeslotService.getForDay", () => {
     expect(JSON.parse(calls[0]!.init.body as string).variables.params.hasBookings).toBe(
       false,
     );
+  });
+
+  it("throws INVALID_DATE for a non-YYYY-MM-DD date", async () => {
+    const { fetchFn, calls } = makeFetch(() => ({ data: { timeslots: { timeslots: [] } } }));
+    const service = new TimeslotService(buildClient(fetchFn), deps());
+    await expect(service.getForDay("act-1", "2026/01/15")).rejects.toMatchObject({
+      name: "InvalidInputError",
+      code: "INVALID_DATE",
+    });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("throws INVALID_FILTER for an unknown filter", async () => {
+    const { fetchFn, calls } = makeFetch(() => ({ data: { timeslots: { timeslots: [] } } }));
+    const service = new TimeslotService(buildClient(fetchFn), deps());
+    await expect(
+      service.getForDay("act-1", "2026-01-02", "bogus" as TimeslotFilter),
+    ).rejects.toBeInstanceOf(InvalidInputError);
+    expect(calls).toHaveLength(0);
   });
 
   it("returns an empty list when a 200 response carries no data", async () => {

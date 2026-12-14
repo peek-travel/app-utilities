@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 
 import { SALES_ENDPOINT } from "../gateway-endpoints.js";
 import type { GraphQLBody, GraphQLClient } from "../graphql-client.js";
+import { InvalidInputError } from "../../../errors.js";
 import type {
   Membership,
   MembershipPurchaseInput,
@@ -120,24 +121,28 @@ function buildMember(input: MembershipPurchaseInput): MembershipMember {
 }
 
 function validatePurchaseInput(input: MembershipPurchaseInput): void {
-  const errors: string[] = [];
-
   if (!input.membershipVariantId || input.membershipVariantId.trim().length === 0) {
-    errors.push("membershipVariantId is required");
+    throw new InvalidInputError("membershipVariantId is required", {
+      field: "membershipVariantId",
+      code: "MISSING_REQUIRED_FIELD",
+    });
   }
   if (!input.email || input.email.trim().length === 0) {
-    errors.push("email is required");
-  } else if (!EMAIL_REGEX.test(input.email)) {
-    errors.push("email is invalid");
+    throw new InvalidInputError("email is required", {
+      field: "email",
+      code: "MISSING_REQUIRED_FIELD",
+    });
+  }
+  if (!EMAIL_REGEX.test(input.email)) {
+    throw new InvalidInputError("email is invalid", { field: "email", code: "INVALID_EMAIL" });
   }
   if (input.country && !COUNTRY_REGEX.test(input.country)) {
-    errors.push("country is invalid");
+    throw new InvalidInputError("country is invalid", {
+      field: "country",
+      code: "INVALID_COUNTRY",
+    });
   }
   if (input.phone && !PHONE_REGEX.test(input.phone)) {
-    errors.push("phone is invalid");
-  }
-
-  if (errors.length > 0) {
-    throw new Error(errors.join(", "));
+    throw new InvalidInputError("phone is invalid", { field: "phone", code: "INVALID_PHONE" });
   }
 }

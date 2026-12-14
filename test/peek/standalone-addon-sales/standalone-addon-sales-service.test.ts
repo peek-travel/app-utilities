@@ -78,7 +78,7 @@ describe("StandaloneAddOnSalesService.searchByTimeRange", () => {
     expect(result.map((s) => s.displayId)).toEqual(["SI-1"]);
     const filter = calls[0]!.variables.filter as Record<string, unknown>;
     expect(filter.types).toEqual([...SOLD_ITEM_TYPES]);
-    expect(filter.purchasedAtRangeUtc).toBe("[2026-01-01T00:00:00Z,2026-01-29T00:00:00Z]");
+    expect(filter.purchasedAtRangeUtc).toBe("[2026-01-01T00:00:00,2026-01-29T00:00:00]");
     expect(filter.bookingFilter).toBeUndefined();
     expect(filter.primaryGuestEmail).toBeUndefined();
     expect(calls[0]!.variables.first).toBe(50);
