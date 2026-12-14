@@ -21,6 +21,7 @@ export function fromResourcePoolsResponse(
 function fromResourcePoolNode(pool: ResourcePoolNode): ResourcePool {
   return {
     id: pool.id || "",
+    legacyId: pool.legacyId ?? null,
     name: pool.name || "",
     imageUrl: pool.imageUrl ?? null,
     mode: pool.mode || "",

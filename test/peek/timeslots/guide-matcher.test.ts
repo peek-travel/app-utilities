@@ -6,6 +6,7 @@ import type { ResourcePool } from "../../../src/models/peek/resource-pool.js";
 function pool(overrides: Partial<ResourcePool>): ResourcePool {
   return {
     id: "pool-x",
+    legacyId: null,
     name: "Pool X",
     imageUrl: null,
     mode: "ALL",
@@ -39,6 +40,20 @@ describe("matchGuideToResourcePool", () => {
 
   it("matches by pool name", () => {
     expect(matchGuideToResourcePool("Grace", pools, accountUsers)).toBe("pool-2");
+  });
+
+  it("matches by legacy identifier, returning the primary id", () => {
+    const legacyPools = [
+      pool({ id: "550e8400-e29b-41d4-a716-446655440000", legacyId: "6a6b9431cb4d8b0028f6ffb3", name: "Guide 1" }),
+    ];
+    expect(matchGuideToResourcePool("6a6b9431cb4d8b0028f6ffb3", legacyPools, [])).toBe(
+      "550e8400-e29b-41d4-a716-446655440000",
+    );
+  });
+
+  it("matches by name case-insensitively and trims surrounding whitespace", () => {
+    const named = [pool({ id: "pool-g1", name: "Guide 1" })];
+    expect(matchGuideToResourcePool("  guide 1 ", named, [])).toBe("pool-g1");
   });
 
   it("resolves via account user, then matches pool by account-user id", () => {

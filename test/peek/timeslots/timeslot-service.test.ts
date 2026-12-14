@@ -66,9 +66,15 @@ function deps(
   };
 }
 
-function guidePool(id: string, name: string, accountUserId?: string): ResourcePool {
+function guidePool(
+  id: string,
+  name: string,
+  accountUserId?: string,
+  legacyId: string | null = null,
+): ResourcePool {
   return {
     id,
+    legacyId,
     name,
     imageUrl: null,
     mode: "ALL",
@@ -260,6 +266,37 @@ describe("TimeslotService.assignGuide", () => {
       status: "ACTIVE",
     });
   });
+
+  it.each([
+    ["assign", "ACTIVE"],
+    ["unassign", "REMOVAL"],
+  ] as const)(
+    "resolves a legacy guide identifier to the pool's primary id for %s (%s)",
+    async (action, status) => {
+      const { fetchFn, calls } = makeFetch(() => ({
+        data: {
+          resourceAllocationBulkRequest: { __typename: "ResourceAllocationRequest", id: "req-1" },
+        },
+      }));
+      const service = new TimeslotService(
+        buildClient(fetchFn),
+        deps([
+          guidePool("550e8400-e29b-41d4-a716-446655440000", "Guide 1", undefined, "6a6b9431cb4d8b0028f6ffb3"),
+        ]),
+      );
+
+      await service.assignGuide({
+        timeslotIds: ["ts-1"],
+        guideIds: ["6a6b9431cb4d8b0028f6ffb3"],
+        action,
+      });
+
+      const input = JSON.parse(calls[0]!.init.body as string).variables.input;
+      // The pool's primary id goes to the mutation, never the legacy id.
+      expect(input.resourcePoolIds).toEqual(["550e8400-e29b-41d4-a716-446655440000"]);
+      expect(input.status).toBe(status);
+    },
+  );
 
   it("uses REMOVAL status when unassigning", async () => {
     const { fetchFn, calls } = makeFetch(() => ({

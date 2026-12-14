@@ -1,7 +1,10 @@
 /**
  * Pure guide-matching logic: resolves a caller-supplied guide identifier to a
- * resource-pool id. A guide may be referenced by resource-pool id, by backing
- * account-user id, or by name (directly or via an account user).
+ * resource-pool id. A guide may be referenced by resource-pool id, by the
+ * pool's alternative `legacyId`, by backing account-user id, or by name
+ * (directly or via an account user; matched case-insensitively and trimmed).
+ * The resolved value is always the pool's `id` — never the `legacyId` —
+ * because the allocation call expects the `id`.
  */
 import type { ResourcePool } from "../../../models/peek/resource-pool.js";
 
@@ -21,6 +24,13 @@ export function matchGuideToResourcePool(
     return directIdMatch.id;
   }
 
+  // Alternative-id (`legacyId`) match. Always return the pool `id`, never the
+  // `legacyId` — the allocation call expects the `id`.
+  const legacyIdMatch = guideResourcePools.find((pool) => pool.legacyId === guideId);
+  if (legacyIdMatch) {
+    return legacyIdMatch.id;
+  }
+
   // Match by backing account-user id.
   const accountUserMatch = guideResourcePools.find(
     (pool) => pool.accountUser?.id === guideId,
@@ -29,8 +39,12 @@ export function matchGuideToResourcePool(
     return accountUserMatch.id;
   }
 
-  // Match by pool name.
-  const nameMatch = guideResourcePools.find((pool) => pool.name === guideId);
+  // Match by pool name — normalized (trimmed, case-insensitive) because pools
+  // are named inconsistently ("Guide 1" vs "guide 1").
+  const needle = guideId.trim().toLowerCase();
+  const nameMatch = guideResourcePools.find(
+    (pool) => pool.name.trim().toLowerCase() === needle,
+  );
   if (nameMatch) {
     return nameMatch.id;
   }
@@ -47,8 +61,9 @@ export function matchGuideToResourcePool(
       return userIdMatch.id;
     }
 
+    const userNeedle = matchedUser.name.trim().toLowerCase();
     const userNameMatch = guideResourcePools.find(
-      (pool) => pool.name === matchedUser.name,
+      (pool) => pool.name.trim().toLowerCase() === userNeedle,
     );
     if (userNameMatch) {
       return userNameMatch.id;
