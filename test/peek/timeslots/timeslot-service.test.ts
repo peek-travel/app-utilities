@@ -250,7 +250,7 @@ describe("TimeslotService.assignGuide", () => {
     ["assign", "ACTIVE"],
     ["unassign", "REMOVAL"],
   ] as const)(
-    "resolves a legacy ObjectId guide id to the pool UUID for %s (%s)",
+    "resolves a legacy guide identifier to the pool's primary id for %s (%s)",
     async (action, status) => {
       const { fetchFn, calls } = makeFetch(() => ({
         data: {
@@ -271,7 +271,7 @@ describe("TimeslotService.assignGuide", () => {
       });
 
       const input = JSON.parse(calls[0]!.init.body as string).variables.input;
-      // The UUID goes to the mutation, never the ObjectId.
+      // The pool's primary id goes to the mutation, never the legacy id.
       expect(input.resourcePoolIds).toEqual(["550e8400-e29b-41d4-a716-446655440000"]);
       expect(input.status).toBe(status);
     },

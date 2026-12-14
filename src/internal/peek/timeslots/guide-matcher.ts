@@ -1,10 +1,10 @@
 /**
  * Pure guide-matching logic: resolves a caller-supplied guide identifier to a
- * resource-pool id. A guide may be referenced by resource-pool id (gateway
- * UUID), by the pool's legacy Mongo ObjectId, by backing account-user id, or by
- * name (directly or via an account user; matched case-insensitively and
- * trimmed). The resolved value is always the pool's UUID `id` — never the
- * legacyId — because the allocation mutation expects the UUID.
+ * resource-pool id. A guide may be referenced by resource-pool id, by the
+ * pool's alternative `legacyId`, by backing account-user id, or by name
+ * (directly or via an account user; matched case-insensitively and trimmed).
+ * The resolved value is always the pool's `id` — never the `legacyId` —
+ * because the allocation call expects the `id`.
  */
 import type { ResourcePool } from "../../../models/peek/resource-pool.js";
 
@@ -18,14 +18,14 @@ export function matchGuideToResourcePool(
   guideResourcePools: ResourcePool[],
   accountUsers: Array<{ id: string; name: string }>,
 ): string | null {
-  // Direct resource-pool id match (gateway UUID).
+  // Direct resource-pool id match.
   const directIdMatch = guideResourcePools.find((pool) => pool.id === guideId);
   if (directIdMatch) {
     return directIdMatch.id;
   }
 
-  // Legacy Mongo ObjectId match (the id operators copy from the legacy UI).
-  // Always return the UUID `id`, never the legacyId — see note below.
+  // Alternative-id (`legacyId`) match. Always return the pool `id`, never the
+  // `legacyId` — the allocation call expects the `id`.
   const legacyIdMatch = guideResourcePools.find((pool) => pool.legacyId === guideId);
   if (legacyIdMatch) {
     return legacyIdMatch.id;

@@ -42,7 +42,7 @@ describe("matchGuideToResourcePool", () => {
     expect(matchGuideToResourcePool("Grace", pools, accountUsers)).toBe("pool-2");
   });
 
-  it("matches by legacy Mongo ObjectId, returning the UUID id", () => {
+  it("matches by legacy identifier, returning the primary id", () => {
     const legacyPools = [
       pool({ id: "550e8400-e29b-41d4-a716-446655440000", legacyId: "6a6b9431cb4d8b0028f6ffb3", name: "Guide 1" }),
     ];

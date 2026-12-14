@@ -9,7 +9,7 @@ export type ResourcePoolMode = "ACTIVITY" | "ALL";
 export interface ResourcePool {
   /** Unique identifier (gateway UUID). */
   id: string;
-  /** Legacy Mongo ObjectId (as shown in the legacy PP5 UI), or null. */
+  /** An alternative identifier for the pool, or null. */
   legacyId: string | null;
   /** Display name. */
   name: string;
