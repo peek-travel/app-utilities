@@ -242,6 +242,59 @@ describe("fromBookingNode", () => {
     expect(booking.tickets[0]!.totalValue).toBeUndefined();
   });
 
+  it("maps and groups items into addons when includeAddons is set", () => {
+    const money = { amount: "10.00", currency: "USD", formatted: "$10.00" };
+    const node: BookingNode = {
+      id: "b",
+      items: [
+        {
+          id: "it-1",
+          refid: "ir-1",
+          reservationStatus: "CONFIRMED",
+          value: { total: money },
+          options: [
+            {
+              refid: "or-1",
+              reservationStatus: "CONFIRMED",
+              price: money,
+              itemOptionSnapshot: { id: "opt-1", name: "Helmet" },
+              itemSnapshot: { id: "item-1", name: "Safety Gear" },
+            },
+            {
+              refid: "or-2",
+              reservationStatus: "CONFIRMED",
+              price: money,
+              itemOptionSnapshot: { id: "opt-1", name: "Helmet" },
+              itemSnapshot: { id: "item-1", name: "Safety Gear" },
+            },
+            {
+              refid: "or-3",
+              reservationStatus: "CANCELED",
+              price: money,
+              itemOptionSnapshot: { id: "opt-2", name: "Gloves" },
+              itemSnapshot: { id: "item-1", name: "Safety Gear" },
+            },
+          ],
+        },
+      ],
+    };
+
+    const booking = fromBookingNode(node, false, false, true);
+    expect(booking.addons).toEqual([
+      {
+        addonId: "item-1",
+        addonName: "Safety Gear",
+        total: money,
+        // Two live "Helmet" options combine to quantity 2; the canceled "Gloves" is dropped.
+        addonOptions: [{ addonOptionId: "opt-1", addonOptionName: "Helmet", quantity: 2 }],
+      },
+    ]);
+  });
+
+  it("leaves addons undefined when includeAddons is not set", () => {
+    expect(fromBookingNode(fullNode(), false, false).addons).toBeUndefined();
+  });
+
   it("falls back gracefully for present-but-empty nested fields", () => {
     const node: BookingNode = {
       id: "b",

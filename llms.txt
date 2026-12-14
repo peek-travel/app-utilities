@@ -146,7 +146,12 @@ final authority and may still reject the request.
 - `getAvailabilityService()` — `getAvailabilityTimes({activityId, date, resourceOptionQuantities})`
 - `getMembershipService()` — `getAll()`, `purchase(input)`
 - `getBookingService(integrator?)` — `getById(id, opts?)`, `searchByTimeRange(input)`,
-  `searchByTimeslot(id, opts?)`, `getGuests(id)`,
+  `searchByTimeslot(id, opts?)`, `getGuests(id)`. Read opts
+  (`BookingReadOptions`) are `includeGuests`/`includePriceBreakdown`/`includeAddons`
+  (all default false); `includeAddons` embeds the booking's purchased add-ons in
+  `Booking.addons` (`BookingAddon[]`) — **already included** in
+  `valueAmount`/`valueDisplay`, a breakdown for visibility, never sum onto the
+  booking total.
   `getMetaData(id)` → `MetaData[]` (booking custom-field responses, `[]` when not
   found; each `MetaData` carries a typed `value: MetaDataValue | null` discriminated
   union plus a display-safe `displayValue` string on the `MetaData` itself (the

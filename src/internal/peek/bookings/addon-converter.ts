@@ -12,6 +12,7 @@ import {
   ADDON_OPTION_STATUS_CANCELED,
   type AddonGqlPrice,
   type SalesAddonBookingNode,
+  type SalesAddonItemNode,
 } from "./addon-queries.js";
 
 const ERROR_INCONSISTENT_ADDON_ITEM_ID =
@@ -46,36 +47,65 @@ export interface AddonItem {
  * each item for convenience.
  */
 export function parseSaleNode(node: SalesAddonBookingNode): AddonItem[] {
-  const bookingId = node.id || "";
-  const displayId = node.displayId || "";
-  const orderId = node.order?.id || "";
-  const bookingQuoteRefid = node.refid || "";
-  const bookingQuoteReservationStatus = node.reservationStatus || "";
+  const context = {
+    bookingId: node.id || "",
+    displayId: node.displayId || "",
+    orderId: node.order?.id || "",
+    bookingQuoteRefid: node.refid || "",
+    bookingQuoteReservationStatus: node.reservationStatus || "",
+  };
   const items = Array.isArray(node.items) ? node.items : [];
+  return items.map((item) => toAddonItem(item, context));
+}
 
-  return items.map((item) => {
-    const options = Array.isArray(item.options) ? item.options : [];
-    const addonItemOptions: AddonItemOption[] = options.map((opt) => ({
-      itemId: opt.itemSnapshot?.id || "",
-      optionId: opt.itemOptionSnapshot?.id || "",
-      itemName: opt.itemSnapshot?.name || "",
-      optionName: opt.itemOptionSnapshot?.name || "",
-      optionRefid: opt.refid || "",
-      optionReservationStatus: opt.reservationStatus || "",
-      itemReservationStatus: item.reservationStatus || "",
-      itemRefid: item.refid || "",
-    }));
+/** Booking-level identifiers repeated on each {@link AddonItem} for convenience. */
+type AddonItemContext = Pick<
+  AddonItem,
+  "bookingId" | "displayId" | "orderId" | "bookingQuoteRefid" | "bookingQuoteReservationStatus"
+>;
 
-    return {
-      bookingId,
-      displayId,
-      orderId,
-      total: item.value?.total ?? null,
-      bookingQuoteRefid,
-      bookingQuoteReservationStatus,
-      addonItemOptions,
-    };
-  });
+const EMPTY_ADDON_ITEM_CONTEXT: AddonItemContext = {
+  bookingId: "",
+  displayId: "",
+  orderId: "",
+  bookingQuoteRefid: "",
+  bookingQuoteReservationStatus: "",
+};
+
+/** Maps one raw add-on item node into the internal {@link AddonItem} model. */
+function toAddonItem(item: SalesAddonItemNode, context: AddonItemContext): AddonItem {
+  const options = Array.isArray(item.options) ? item.options : [];
+  const addonItemOptions: AddonItemOption[] = options.map((opt) => ({
+    itemId: opt.itemSnapshot?.id || "",
+    optionId: opt.itemOptionSnapshot?.id || "",
+    itemName: opt.itemSnapshot?.name || "",
+    optionName: opt.itemOptionSnapshot?.name || "",
+    optionRefid: opt.refid || "",
+    optionReservationStatus: opt.reservationStatus || "",
+    itemReservationStatus: item.reservationStatus || "",
+    itemRefid: item.refid || "",
+  }));
+
+  return {
+    ...context,
+    total: item.value?.total ?? null,
+    addonItemOptions,
+  };
+}
+
+/**
+ * Groups raw add-on item nodes into clean {@link BookingAddon}[] — the exact
+ * grouping `listAddons` applies (combine options by option id, drop
+ * fully-canceled add-ons). Shared by the `listAddons` path and the booking
+ * listing's `includeAddons` embed so both produce identical results.
+ */
+export function groupBookingAddons(
+  items: SalesAddonItemNode[] | null | undefined,
+): BookingAddon[] {
+  const list = Array.isArray(items) ? items : [];
+  return list
+    .map((item) => toBookingAddon(toAddonItem(item, EMPTY_ADDON_ITEM_CONTEXT)))
+    .filter((addon): addon is BookingAddon => addon !== null);
 }
 
 /**
