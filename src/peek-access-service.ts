@@ -420,7 +420,10 @@ export class PeekAccessService {
     if (!service) {
       service = new BookingService(
         this.client,
-        { productService: this.getProductService() },
+        {
+          productService: this.getProductService(),
+          resellerService: this.getResellerService(),
+        },
         { accessOptions: this.accessOptions, integrator: resolved },
       );
       this.bookingServices.set(resolved, service);

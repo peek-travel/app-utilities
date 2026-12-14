@@ -21,6 +21,7 @@ function fromChannelNode(node: ChannelNode): Channel {
     state: node.state,
     type: node.type,
     agents: (node.agents?.edges ?? []).map((edge) => ({
+      id: edge.node.id,
       email: edge.node.email,
       name: edge.node.name,
       internalNotes: edge.node.internalNotes,

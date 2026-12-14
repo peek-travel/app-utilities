@@ -421,6 +421,20 @@ export interface CreateBookingInput {
    */
   parentOrderId?: string | null;
   /**
+   * Attach the booking to a reseller channel (or channel agent). Pass a channel
+   * id (`chn_…`) or an agent id (`chnag_…`); resolve available ids via
+   * `getResellerService().getAllChannels()`. Sent as `channelId` on the
+   * `createQuoteV2` quote; the resulting order inherits the channel snapshot, so
+   * the created booking reads back with a matching {@link Booking.resellerId}.
+   *
+   * Validated against `getAllChannels()` before the booking is created — an
+   * unknown id throws. Cannot be combined with
+   * {@link CreateBookingInput.parentOrderId}.
+   *
+   * Omit for a direct (non-reseller) booking.
+   */
+  resellerId?: string | null;
+  /**
    * Promo code to apply to the booking's quote. When set to a non-empty string,
    * it is sent on the `createQuoteV2` quote as an enabled promo code (the gateway
    * validates and prices it). An empty/whitespace-only value or `null` is treated

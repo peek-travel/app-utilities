@@ -242,6 +242,7 @@ function buildContext(authToken: string): Ctx {
   const products = new ProductService(client);
   const accountUsers = new AccountUserService(client);
   const resourcePools = new ResourcePoolService(client);
+  const resellers = new ResellerService(client);
   const accessOptions = { fullCustomerAccess };
   return {
     products,
@@ -251,13 +252,13 @@ function buildContext(authToken: string): Ctx {
       resourcePoolService: resourcePools,
       accountUserService: accountUsers,
     }),
-    resellers: new ResellerService(client),
+    resellers,
     promoCodes: new PromoCodeService(client),
     pricing: new PricingService(client),
     dailyNotes: new DailyNoteService(client),
     availability: new AvailabilityService(client),
     memberships: new MembershipService(client),
-    bookings: new BookingService(client, { productService: products }, { accessOptions, integrator }),
+    bookings: new BookingService(client, { productService: products, resellerService: resellers }, { accessOptions, integrator }),
     reviews: new ReviewService(client, accessOptions),
     customQuestions: new CustomQuestionService(client),
     seatmaps: new SeatmapService(client, accessOptions),

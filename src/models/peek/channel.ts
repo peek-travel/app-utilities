@@ -22,6 +22,8 @@ export interface Channel {
 
 /** An agent (contact) belonging to a {@link Channel}. */
 export interface Agent {
+  /** Unique identifier. */
+  id: string;
   /** Email address, or null. */
   email: string | null;
   /** Agent name. */
