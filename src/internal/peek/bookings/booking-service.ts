@@ -284,11 +284,17 @@ export class BookingService {
     assertBookingId(bookingId);
     const includeGuests = options.includeGuests ?? false;
     const includePriceBreakdown = options.includePriceBreakdown ?? false;
+    const includeAddons = options.includeAddons ?? false;
 
     const body: GraphQLBody<BookingsResponse> =
       await this.client.request<BookingsResponse>(
         SALES_ENDPOINT,
-        buildBookingsListingQuery(includeGuests, includePriceBreakdown, this.fullCustomerAccess),
+        buildBookingsListingQuery(
+          includeGuests,
+          includePriceBreakdown,
+          this.fullCustomerAccess,
+          includeAddons,
+        ),
         buildBookingsVariables({
           pageSize: this.pageSize,
           after: null,
@@ -300,7 +306,7 @@ export class BookingService {
     if (!firstEdge) {
       return null;
     }
-    return fromBookingNode(firstEdge.node, includeGuests, includePriceBreakdown);
+    return fromBookingNode(firstEdge.node, includeGuests, includePriceBreakdown, includeAddons);
   }
 
   /** Returns all bookings matching a time range (paginated). */
@@ -309,9 +315,15 @@ export class BookingService {
     const searchBy = assertSearchBy(input.searchBy);
     const includeGuests = input.includeGuests ?? false;
     const includePriceBreakdown = input.includePriceBreakdown ?? false;
+    const includeAddons = input.includeAddons ?? false;
 
     return this.fetchPaginated(
-      buildBookingsListingQuery(includeGuests, includePriceBreakdown, this.fullCustomerAccess),
+      buildBookingsListingQuery(
+        includeGuests,
+        includePriceBreakdown,
+        this.fullCustomerAccess,
+        includeAddons,
+      ),
       {
         startDateTime: start,
         endDateTime: end,
@@ -322,6 +334,7 @@ export class BookingService {
       },
       includeGuests,
       includePriceBreakdown,
+      includeAddons,
     );
   }
 
@@ -332,12 +345,19 @@ export class BookingService {
   ): Promise<Booking[]> {
     const includeGuests = options.includeGuests ?? false;
     const includePriceBreakdown = options.includePriceBreakdown ?? false;
+    const includeAddons = options.includeAddons ?? false;
 
     return this.fetchPaginated(
-      buildBookingsListingQuery(includeGuests, includePriceBreakdown, this.fullCustomerAccess),
+      buildBookingsListingQuery(
+        includeGuests,
+        includePriceBreakdown,
+        this.fullCustomerAccess,
+        includeAddons,
+      ),
       { timeslotId },
       includeGuests,
       includePriceBreakdown,
+      includeAddons,
     );
   }
 
@@ -1436,6 +1456,7 @@ export class BookingService {
     },
     includeGuests: boolean,
     includePriceBreakdown: boolean,
+    includeAddons = false,
   ): Promise<Booking[]> {
     const bookings: Booking[] = [];
     let after: string | null = null;
@@ -1450,7 +1471,9 @@ export class BookingService {
 
       const sales = body.data?.sales;
       for (const edge of sales?.edges ?? []) {
-        bookings.push(fromBookingNode(edge.node, includeGuests, includePriceBreakdown));
+        bookings.push(
+          fromBookingNode(edge.node, includeGuests, includePriceBreakdown, includeAddons),
+        );
       }
 
       const pageInfo = sales?.pageInfo;

@@ -1162,6 +1162,48 @@ describe("BookingService.listAddons", () => {
   });
 });
 
+describe("BookingService.getById includeAddons", () => {
+  it("selects items and embeds grouped addons when includeAddons is true", async () => {
+    const node = {
+      ...NODE,
+      items: [itemNode([optionNode({ refid: "or-1" }), optionNode({ refid: "or-2" })])],
+    };
+    const { service, calls } = makeService(() => listing([node]));
+
+    const booking = await service.getById("B-1", { includeAddons: true });
+
+    expect(calls[0]!.query).toContain("items {");
+    expect(booking?.addons).toEqual([
+      {
+        addonId: "item-1",
+        addonName: "Safety Gear",
+        total: ADDON_MONEY,
+        addonOptions: [{ addonOptionId: "opt-1", addonOptionName: "Helmet", quantity: 2 }],
+      },
+    ]);
+  });
+
+  it("excludes a canceled add-on option (matches listAddons grouping)", async () => {
+    const node = {
+      ...NODE,
+      items: [itemNode([optionNode({ refid: "or-1", reservationStatus: "CANCELED" })])],
+    };
+    const { service } = makeService(() => listing([node]));
+
+    const booking = await service.getById("B-1", { includeAddons: true });
+    expect(booking?.addons).toEqual([]);
+  });
+
+  it("omits the items selection and leaves addons undefined when not requested", async () => {
+    const { service, calls } = makeService(() => listing([NODE]));
+
+    const booking = await service.getById("B-1");
+
+    expect(calls[0]!.query).not.toContain("items {");
+    expect(booking?.addons).toBeUndefined();
+  });
+});
+
 describe("BookingService.removeAddon", () => {
   function removeHandler(
     nodes: object[],

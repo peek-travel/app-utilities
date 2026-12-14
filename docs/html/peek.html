@@ -474,9 +474,9 @@ render({
      "<b>Id validation:</b> every booking id checked via <code>assertBookingId</code> (must be <code>b_[a-z0-9]+</code> or <code>B-[A-Z0-9]+</code>) and order ids via <code>assertOrderId</code> (<code>o_…</code>/<code>O-…</code>) <i>before</i> normalization; then <code>normalizeBookingId</code> lowercases and converts <code>-</code>→<code>_</code>."
    ],
    methods:[
-     {name:"getById",sig:"(bookingId: string, options?: BookingReadOptions): Promise&lt;Booking | null&gt;",desc:"Single booking by id, or <code>null</code>.",notes:"Validates booking id; <code>includeGuests</code>/<code>includePriceBreakdown</code> default false."},
-     {name:"searchByTimeRange",sig:"(input: BookingTimeRangeSearch): Promise&lt;Booking[]&gt;",desc:"All bookings in a time range (paginated).",notes:"<code>searchBy</code> defaults to purchase date and must be <code>purchaseDate</code>/<code>activityDate</code>. Bounds are validated + normalized to canonical UTC before querying: the start day must be strictly before the end day and the span must not exceed 28 days; an impossible/unparseable date, a bad range, or an unknown <code>searchBy</code> throws <code>InvalidInputError</code> (codes <code>INVALID_DATE</code>/<code>INVALID_DATE_RANGE</code>/<code>DATE_RANGE_TOO_LARGE</code>/<code>INVALID_SEARCH_BY</code>) before any request."},
-     {name:"searchByTimeslot",sig:"(timeslotId: string, options?: BookingReadOptions): Promise&lt;Booking[]&gt;",desc:"All bookings on a timeslot (paginated)."},
+     {name:"getById",sig:"(bookingId: string, options?: BookingReadOptions): Promise&lt;Booking | null&gt;",desc:"Single booking by id, or <code>null</code>.",notes:"Validates booking id; <code>includeGuests</code>/<code>includePriceBreakdown</code>/<code>includeAddons</code> default false. <code>includeAddons</code> embeds the booking's add-ons in <code>Booking.addons</code> (a breakdown of the already-inclusive total, not additive)."},
+     {name:"searchByTimeRange",sig:"(input: BookingTimeRangeSearch): Promise&lt;Booking[]&gt;",desc:"All bookings in a time range (paginated).",notes:"<code>searchBy</code> defaults to purchase date and must be <code>purchaseDate</code>/<code>activityDate</code>. Bounds are validated + normalized to canonical UTC before querying: the start day must be strictly before the end day and the span must not exceed 28 days; an impossible/unparseable date, a bad range, or an unknown <code>searchBy</code> throws <code>InvalidInputError</code> (codes <code>INVALID_DATE</code>/<code>INVALID_DATE_RANGE</code>/<code>DATE_RANGE_TOO_LARGE</code>/<code>INVALID_SEARCH_BY</code>) before any request. <code>includeAddons</code> embeds each booking's add-ons in <code>Booking.addons</code>."},
+     {name:"searchByTimeslot",sig:"(timeslotId: string, options?: BookingReadOptions): Promise&lt;Booking[]&gt;",desc:"All bookings on a timeslot (paginated).",notes:"<code>includeAddons</code> embeds each booking's add-ons in <code>Booking.addons</code>."},
      {name:"getGuests",sig:"(bookingId: string): Promise&lt;Guest[]&gt;",desc:"Guests on a booking (primary included).",notes:"Validates booking id; guest identity fields stripped when PII off."},
      {name:"getMetaData",sig:"(bookingId: string): Promise&lt;MetaData[]&gt;",desc:"Booking custom-field metadata (its field responses); <code>[]</code> when the booking is not found or has no matching fields.",notes:"Validates booking id. Returns only fields whose slug starts with <code>integrators:&lt;integrator&gt;:</code> (set on the service via <code>getBookingService(integrator?)</code>), with that prefix stripped from the returned slug. Guest-value identity fields (name/email/DOB) are stripped when PII off."},
      {name:"setMetaDataGuest",sig:"(bookingId: string, guests: SetMetaDataGuestInput[]): Promise&lt;SetMetaDataResult&gt;",desc:"Upserts the <code>guest</code> metadata field.",notes:"Each guest requires <code>name</code> + <code>email</code> (<code>dateOfBirth</code>/<code>waiverSigned</code>/<code>notes</code> optional). Scoped to the service <code>integrator</code>; validates booking id + a non-empty guest list."},
@@ -1138,7 +1138,8 @@ render({
     {name:"peekProBookingDeepLink",type:"string",n:false,desc:"Deep link into Peek Pro; <code>\"\"</code> when ids absent."},
     {name:"customQuestionAnswers",type:"CustomQuestionAnswer[]",n:false,desc:"Booking-level custom answers (PII when populated)."},
     {name:"customGuestQuestionAnswers",type:"CustomQuestionAnswer[]",n:false,desc:"Per-guest/ticket custom answers (PII when populated)."},
-    {name:"guests",type:"Guest[]",n:"opt",desc:"Only with <code>includeGuests</code>."}
+    {name:"guests",type:"Guest[]",n:"opt",desc:"Only with <code>includeGuests</code>."},
+    {name:"addons",type:"BookingAddon[]",n:"opt",desc:"Purchased add-ons/additional charges — only with <code>includeAddons</code>. Already included in <code>valueAmount</code>/<code>valueDisplay</code> (a breakdown for visibility, <b>not</b> additive — never sum onto the booking total)."}
    ]},
   {name:"Ticket",kind:"interface",file:"src/models/peek/booking.ts",desc:"A ticket line on a booking.",
    fields:[
@@ -1196,7 +1197,8 @@ render({
   {name:"BookingReadOptions",kind:"input",file:"src/models/peek/booking.ts",desc:"Read options for booking fetches. Also exported: <code>BookingSearchBy = \"purchaseDate\" | \"activityDate\"</code>, <code>NoteMode = \"append\" | \"overwrite\"</code>.",
    fields:[
     {name:"includeGuests",type:"boolean",n:"opt",desc:"Include guests."},
-    {name:"includePriceBreakdown",type:"boolean",n:"opt",desc:"Include price breakdown fields."}
+    {name:"includePriceBreakdown",type:"boolean",n:"opt",desc:"Include price breakdown fields."},
+    {name:"includeAddons",type:"boolean",n:"opt",desc:"Embed purchased add-ons in <code>Booking.addons</code> (default false; a breakdown of the already-inclusive booking total, not additive)."}
    ]},
   {name:"BookingTimeRangeSearch",kind:"input",file:"src/models/peek/booking.ts",extends:"BookingReadOptions",desc:"Input to <code>searchByTimeRange</code>.",
    fields:[

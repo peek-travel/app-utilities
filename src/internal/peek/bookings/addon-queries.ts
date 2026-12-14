@@ -17,6 +17,27 @@ export const ADDON_OPTION_STATUS_CANCELED = "CANCELED";
 const SALES_ADDONS_PAGE_SIZE = 100;
 
 /**
+ * The add-on `items { … }` selection on a `Booking`. Shared by
+ * {@link SALES_ADDONS_QUERY} (the `listAddons` path) and the bookings listing
+ * query (when `includeAddons` is requested) so the two selections never drift.
+ */
+export const ADDON_ITEMS_FIELDS = `
+  items {
+    id
+    refid
+    value { total { amount currency formatted } }
+    reservationStatus
+    options {
+      refid
+      reservationStatus
+      price { amount currency formatted }
+      itemOptionSnapshot { id name }
+      itemSnapshot { id name }
+    }
+  }
+`;
+
+/**
  * GraphQL query fetching the items and item options for a single booking
  * matched by `filter.searchString` (the booking display id).
  */
@@ -32,19 +53,7 @@ export const SALES_ADDONS_QUERY = `
             id
             refid
             reservationStatus
-            items {
-              id
-              refid
-              value { total { amount currency formatted } }
-              reservationStatus
-              options {
-                refid
-                reservationStatus
-                price { amount currency formatted }
-                itemOptionSnapshot { id name }
-                itemSnapshot { id name }
-              }
-            }
+            ${ADDON_ITEMS_FIELDS}
           }
         }
       }

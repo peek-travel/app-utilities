@@ -39,6 +39,27 @@ action needed; `[additive]` only adds capability.
   `BookingService.create`.
 - **Caller action:** none.
 
+### `ResourcePool` gains a `legacyId` `[additive]`
+
+- **What:** the `ResourcePool` model (from `ResourcePoolService.getAll()`) gains
+  `legacyId: string | null` — an alternative identifier for the pool, or `null`.
+- **Why:** lets a caller reference a pool by its alternative id (e.g. when
+  assigning a guide).
+- **Caller action:** none.
+
+### Guide assignment resolves guides by legacy id and matches names loosely `[fix]`
+
+- **What:** `TimeslotService.assignGuide` (and the deprecated
+  `assignTimeslotGuide` proxy) now resolves a guide whether the supplied
+  identifier is the pool id, the pool's alternative `legacyId`, or the backing
+  account-user id, and matches **by name case-insensitively and trimmed**.
+  Previously only the pool id / account-user id matched and names had to be an
+  exact, case-sensitive match, so a guide referenced by its `legacyId` or by a
+  slightly different-cased name returned `"Guide not found"`.
+- **Why:** callers reference a guide pool by either id, and guide pools are
+  named inconsistently ("Guide 1" vs "guide 1"); both legitimately failed.
+- **Caller action:** none — more identifiers now resolve.
+
 ### New `StandaloneAddOnSalesService` for `SoldItem` (`SI-…`) sales `[additive]`
 
 - **What:** a new resource service, reached via
@@ -46,21 +67,34 @@ action needed; `[additive]` only adds capability.
   `searchByTimeRange({ start, end })` → `StandaloneAddOnSale[]`. It surfaces the
   Peek `SoldItem` sale type (display id `SI-…`) — standalone retail/POS sales,
   booking add-on item sales, and charges — which `BookingService` never returns.
-  Results are matched by **purchase date** (inclusive ISO-8601) and fully
-  paginated; the `start`→`end` span must not exceed **28 days** (same cap as
-  `BookingService.searchByTimeRange`) — a wider range or an unparseable date
-  throws before any request. The model mirrors `Booking` where the concepts align
-  (`itemSnapshot`/`optionQuantities` for `activitySnapshot`/`ticketQuantities`,
-  same `value`/`balance`/`order`/`resellerId`) and adds `forBookingId`: `null`
-  for a standalone sale, the parent `B-…` for an add-on. Primary-guest fields
-  are PII, populated only under `fullCustomerAccess`. New exported types:
-  `StandaloneAddOnSalesService`, `StandaloneAddOnTimeRangeSearch`,
-  `StandaloneAddOnSale`, `SoldItemSnapshot`, `SoldItemOptionQuantity`,
-  `SoldItemOrder`.
+  Results are matched by **purchase date** and fully paginated. The model mirrors
+  `Booking` where the concepts align (`itemSnapshot`/`optionQuantities` for
+  `activitySnapshot`/`ticketQuantities`, same `value`/`balance`/`order`/
+  `resellerId`) and adds `forBookingId`: `null` for a standalone sale, the parent
+  `B-…` for an add-on. Primary-guest fields are PII, populated only under
+  `fullCustomerAccess`. New exported types: `StandaloneAddOnSalesService`,
+  `StandaloneAddOnTimeRangeSearch`, `StandaloneAddOnSale`, `SoldItemSnapshot`,
+  `SoldItemOptionQuantity`, `SoldItemOrder`.
 - **Why:** revenue reconciliation against the full Peek sales export missed
   every `SI-…` sale, because those are not `Booking`s and had no read path.
 - **Caller action:** none — purely additive. Use the new service to read
   standalone/add-on sales; partition on `forBookingId` if you need them split.
+
+### Booking reads accept `includeAddons` to embed add-ons `[additive]`
+
+- **What:** `BookingReadOptions` gains `includeAddons?: boolean` (default
+  `false`), honored by `getById`, `searchByTimeRange`, and `searchByTimeslot`.
+  When `true`, each returned `Booking` carries its purchased add-ons/additional
+  charges in a new `Booking.addons?: BookingAddon[]` — the same grouped shape
+  `listAddons` returns. When omitted/false the add-on selection is not requested
+  and the result is byte-for-byte unchanged. No GraphQL API change — it toggles
+  which existing fields the SDK selects.
+- **Why:** callers reconciling revenue or rendering a booking need its add-ons
+  inline without a second `listAddons` round-trip per booking.
+- **Caller action:** none to keep current behavior. Pass `includeAddons: true`
+  to get `Booking.addons`. **Do not** add `addons[]` amounts on top of
+  `valueAmount`/`valueDisplay` — add-ons are already included in the booking
+  total; `addons` is a breakdown for visibility, not additive.
 
 ### New `InvalidInputError` for client-input violations `[additive]`
 
