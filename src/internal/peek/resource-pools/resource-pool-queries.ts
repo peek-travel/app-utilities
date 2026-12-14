@@ -7,6 +7,7 @@ export const RESOURCE_POOLS_QUERY = `
   query Sales($filter: ResourcePoolsFilter) {
     resourcePools(filter: $filter) {
       id
+      legacyId
       name
       imageUrl
       mode
@@ -26,6 +27,7 @@ export const RESOURCE_POOLS_QUERY = `
 /** A single resource-pool node as returned by {@link RESOURCE_POOLS_QUERY}. */
 export interface ResourcePoolNode {
   id: string;
+  legacyId: string | null;
   name: string;
   imageUrl: string | null;
   mode: string;

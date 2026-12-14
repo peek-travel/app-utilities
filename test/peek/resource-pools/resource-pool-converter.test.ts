@@ -9,6 +9,7 @@ import type {
 function emptyPoolNode(): ResourcePoolNode {
   return {
     id: "",
+    legacyId: null,
     name: "",
     imageUrl: null,
     mode: "",
@@ -27,6 +28,7 @@ describe("fromResourcePoolsResponse", () => {
       resourcePools: [
         {
           id: "pool-1",
+          legacyId: "6a6b9431cb4d8b0028f6ffb3",
           name: "Ada",
           imageUrl: "https://img/ada.png",
           mode: "ACTIVITY",
@@ -43,6 +45,7 @@ describe("fromResourcePoolsResponse", () => {
     expect(fromResourcePoolsResponse(response)).toEqual([
       {
         id: "pool-1",
+        legacyId: "6a6b9431cb4d8b0028f6ffb3",
         name: "Ada",
         imageUrl: "https://img/ada.png",
         mode: "ACTIVITY",
@@ -61,6 +64,7 @@ describe("fromResourcePoolsResponse", () => {
       resourcePools: [
         {
           id: "",
+          legacyId: null,
           name: "",
           imageUrl: null,
           mode: "",
@@ -77,6 +81,7 @@ describe("fromResourcePoolsResponse", () => {
     expect(fromResourcePoolsResponse(response)).toEqual([
       {
         id: "",
+        legacyId: null,
         name: "",
         imageUrl: null,
         mode: "",

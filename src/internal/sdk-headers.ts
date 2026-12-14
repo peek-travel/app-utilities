@@ -26,7 +26,7 @@ const SDK_QUERY_PARAM = "sdk";
 
 /**
  * The SDK identification query string appended to every outbound Peek GraphQL
- * request URL (e.g. `sdk=js-1.3.1`), so the downstream platform can attribute
+ * request URL (e.g. `sdk=js-1.4.0`), so the downstream platform can attribute
  * traffic to this package and its version from the URL as well as the
  * {@link SDK_HEADER_NAME} header. Carries the same `js-<version>` value as that
  * header, in a single param.

@@ -2,11 +2,11 @@
 
 > Dependency-light TypeScript library wrapping the Peek "backoffice" GraphQL
 > gateway. Callers only touch `PeekAccessService`, the per-resource services it
-> hands out, and clean data-model types — never raw GraphQL. Ships dual ESM+CJS
+> hands out, and clean data-model types, never raw GraphQL. Ships dual ESM+CJS
 > with bundled `.d.ts`. Only runtime dependency: `jsonwebtoken`.
 
 The authoritative, always-in-sync contract is the bundled type declarations
-(`dist/index.d.ts`) — read them via go-to-definition. This file is a map; the
+(`dist/index.d.ts`), read them via go-to-definition. This file is a map; the
 `.d.ts` and `README.md` (also shipped) have full detail and examples.
 
 ## Entry point
@@ -23,28 +23,28 @@ const peek = new PeekAccessService({
   jwtSecret,   // HMAC secret signing the JWT
   issuer,      // app name (JWT issuer)
   mode: "v2",  // REQUIRED connection generation: "v2" (registry, use going forward) | "v1" (legacy, deprecated)
-  apiUrl,      // the install webhook's apiUrl — the base API URL; each service appends its own backoffice slug
+  apiUrl,      // the install webhook's apiUrl, the base API URL; each service appends its own backoffice slug
   // optional: gatewayKey (v1 only), tokenTtlSeconds, tokenRefreshLeewaySeconds,
   // retryDelaysMs, logger, fetch, itemOptionsPageSize,
-  // accessOptions: { fullCustomerAccess: false }  // default — see "Access options / PII"
+  // accessOptions: { fullCustomerAccess: false }  // default, see "Access options / PII"
 });
 ```
 
-`mode` is **required** — choose the connection explicitly. `"v2"` is the
+`mode` is **required**, choose the connection explicitly. `"v2"` is the
 app-registry connection and **requires** the install webhook's `apiUrl` (persisted
 per install); the constructor throws without it. If you don't have a webhook
 `apiUrl` yet, build one by appending your **app slug** to the registry prefix and
 pass that: `https://apps.peek.com/installations-api/<app-slug>` (same shape as the
-webhook's `api.url`; the trailing app-slug segment is required — the prefix alone
-is not a valid URL). Transitional bridge — prefer the webhook URL. `"v1"` is the legacy gateway
-(needs `appId` + `gatewayKey`) and is **`@deprecated`** — passing `mode: "v1"` is
+webhook's `api.url`; the trailing app-slug segment is required, the prefix alone
+is not a valid URL). Transitional bridge, prefer the webhook URL. `"v1"` is the legacy gateway
+(needs `appId` + `gatewayKey`) and is **`@deprecated`**, passing `mode: "v1"` is
 the fastest update for an install that relied on the old implicit default, but
 migrate to `"v2"`. Omitting `mode` throws from the constructor.
 
 Targeting an install by URL: pass the install webhook's `apiUrl` as the config
 `apiUrl`. It is the install's **base API URL**; each service class appends its own
 backoffice slug (e.g. `peek_backoffice_api-v1`, from a small per-platform endpoint
-lookup) when it calls — so a Peek GraphQL call POSTs to `<base>/peek_backoffice_api-v1`
+lookup) when it calls, so a Peek GraphQL call POSTs to `<base>/peek_backoffice_api-v1`
 and a CNG/ACME REST call hits `<base>/<slug>/<path>`. If the URL you pass already
 carries this platform's slug (dashes or underscores interchangeable) it is
 **stripped** back to the base; a URL carrying a *different* platform's slug is
@@ -53,11 +53,11 @@ is unused). Any app id in the path is the registry's own traffic tag, opaque to
 callers. `createAccessServiceForInstall(install, config)`
 builds the right service for `install.platform` (`peek`/`cng`/`acme`) wired to
 `install.apiUrl` in one call (throws on unknown/`null` platform). `appId` +
-`baseUrl` (and the hardcoded gateway default) are **`@deprecated`** — they
+`baseUrl` (and the hardcoded gateway default) are **`@deprecated`**, they
 reconstruct the URL with a compiled-in default that can't be right for every
 install; the fallbacks will be removed and a URL will become **required**.
 
-## Access options / PII — `fullCustomerAccess`
+## Access options / PII, `fullCustomerAccess`
 
 **The most commonly-misunderstood option in this package. Read this before
 debugging "why is `customerName` null?" or "why did `makePayment` throw?".**
@@ -75,24 +75,24 @@ const peek = new PeekAccessService({
 
 - **Default is `false` (PII off).** Omitting `accessOptions`, passing `{}`, or
   passing `undefined` are all identical to `{ fullCustomerAccess: false }`.
-- There is **no per-call override** by design — an install either has customer-
+- There is **no per-call override** by design, an install either has customer-
   data entitlement or it doesn't. Need both modes? Construct two access services.
 - Consumed by `BookingService` and `ReviewService`; `parseWaiverWebhook(body,
   options?)` takes the same object directly. `CngAccessService` /
   `AcmeAccessService` accept the field but have no PII surface (inert).
 
-### With `fullCustomerAccess: false` (default) — two distinct effects
+### With `fullCustomerAccess: false` (default), two distinct effects
 
 **1. PII is never requested.** Filtering happens in the GraphQL selection, so the
-data never leaves the gateway; the fields simply arrive as `null`/empty in the
-clean models. There is no error and no warning — a missing name looks exactly
+data never leaves the gateway; the fields arrive as `null`/empty in the
+clean models. There is no error and no warning, a missing name looks exactly
 like a customer who didn't provide one.
 
 | Surface | Redacted (→ `null`/empty) | Always present |
 | --- | --- | --- |
-| Booking | primary-guest `customerName`/`email`/`phone`/`postalCode`/`isGdpr`/opt-ins; per-guest identity (name, country, DOB, email, phone, postal code, `isGdpr`, custom `fieldResponses`) — guests keep only ids + participation/opt-in flags; booking- and ticket-level custom `questionAnswers`; the customer `portalUrl` | notes, Peek Pro operator deep link, money/price breakdown, resources, timeslot + structural ids |
+| Booking | primary-guest `customerName`/`email`/`phone`/`postalCode`/`isGdpr`/opt-ins; per-guest identity (name, country, DOB, email, phone, postal code, `isGdpr`, custom `fieldResponses`), guests keep only ids + participation/opt-in flags; booking- and ticket-level custom `questionAnswers`; the customer `portalUrl` | notes, Peek Pro operator deep link, money/price breakdown, resources, timeslot + structural ids |
 | Review | reviewer `customerName` / `customerEmail` | comment, rating, dates, credited guides |
-| Waiver webhook | participant `guestName`, signed-document `fileUrl` (redacted at parse time — the payload is fixed, so there is no selection to trim) | signature/agreement ids, timestamps, booking linkage |
+| Waiver webhook | participant `guestName`, signed-document `fileUrl` (redacted at parse time, the payload is fixed, so there is no selection to trim) | signature/agreement ids, timestamps, booking linkage |
 
 **2. Payment & booking-modification operations are disabled.** These throw
 `PiiAccessDisabledError` (exported; `.operation` names the blocked method)
@@ -108,57 +108,58 @@ Still available without the flag: `create` (**including `markAsPaid`**),
 ### Choosing a value
 
 Leave it `false` for operations/logistics tooling (manifests, check-in, guide
-assignment, notes, availability) — that surface is fully functional without PII.
+assignment, notes, availability), that surface is fully functional without PII.
 Set it `true` only when the app genuinely needs to contact customers or move
 money, and only when the install is entitled to that data; the gateway is the
-final authority and may still reject the request.
+final authority and can still reject the request.
 
 ## Resources (accessor → methods)
 
-- `getProductService()` — `getAllProducts()` (flat list of activities + add-ons;
+- `getProductService()`, `getAllProducts()` (flat list of activities + add-ons;
   add-ons have `type === ADD_ON_PRODUCT_TYPE`); `Product.currency` carries the
   activity's ISO currency (empty for add-ons). Activities also expose the catalog
   fields `imageUrl`, `description`, and `meetingLocation`
-  (`ProductMeetingLocation { summary, address, url }`) — all nullable, and
+  (`ProductMeetingLocation { summary, address, url }`), all nullable, and
   `meetingLocation` is `null` when Peek reports no location detail (always `null`
   for add-ons). Each `Product.tickets[]` entry
   carries `minPrice`/`maxPrice` (`PricingMoney | null`, `null` for add-ons and
   when Peek reports no range); every `PricingMoney` includes a `displayPrice`
   string (e.g. `"$50.00"`) on values read back from the gateway.
   `getCustomQuestions(productId)` returns an activity's operator-configured
-  custom questions as `CustomQuestion[]` — each with `id`, `order`, `isRequired`,
+  custom questions as `CustomQuestion[]`, each with `id`, `order`, `isRequired`,
   `questionText`, `hintText`, `questionType` (`CHECK_BOX`/`TEXT`/`LOCATION`/
   `SELECT_ONE`/…), `internalLabel`, `perGuest`, `defaultValue`, and
   `options: CustomQuestionOption[]` (`{ id, order, value }`, empty for
-  free-text/checkbox questions). Question definitions, not answers — no PII.
-- `getAccountUserService()` — `getAll()`, `getById(userId)`
-- `getResourcePoolService()` — `getAll(mode?)`
-- `getTimeslotService()` — `getForDay(productId, date, filter?)`, `getById(id)`,
+  free-text/checkbox questions). Question definitions, not answers, no PII.
+- `getAccountUserService()`, `getAll()`, `getById(userId)`
+- `getResourcePoolService()`, `getAll(mode?)`
+- `getTimeslotService()`, `getForDay(productId, date, filter?)`, `getById(id)`,
   `setAvailability(...)`, `setNotes(...)`, `assignGuide({timeslotIds, guideIds, action})`
-- `getResellerService()` — `getAllChannels(agentsPerChannel?)`
-- `getPromoCodeService()` — `getAll()`, `create(input)`
-- `getPricingService()` — `createEngine(input)`, `updateEngine(input)`,
+- `getResellerService()`, `getAllChannels(agentsPerChannel?)`
+- `getPromoCodeService()`, `getAll()`, `create(input)`
+- `getPricingService()`, `createEngine(input)`, `updateEngine(input)`,
   `deleteEngine(id)` (idempotent), `upsertOverrides(input)`, `clearOverrides(input)`.
   Primitives-only: caller builds the `UpsertOverridesInput` (segmentation,
   override `order`, `spotsTaken` bounds are the caller's job); service sends it
   as-is and returns the resolved `activityContexts`.
-- `getDailyNoteService()` — `getToday()`, `update(note)`
-- `getAvailabilityService()` — `getAvailabilityTimes({activityId, date, resourceOptionQuantities})`
-- `getMembershipService()` — `getAll()`, `purchase(input)`
-- `getBookingService(integrator?)` — `getById(id, opts?)`, `searchByTimeRange(input)`,
-  `searchByTimeslot(id, opts?)`, `getGuests(id)`. Read opts
-  (`BookingReadOptions`) are `includeGuests`/`includePriceBreakdown`/`includeAddons`
-  (all default false); `includeAddons` embeds the booking's purchased add-ons in
-  `Booking.addons` (`BookingAddon[]`) — **already included** in
-  `valueAmount`/`valueDisplay`, a breakdown for visibility, never sum onto the
-  booking total.
+- `getDailyNoteService()`, `getToday()`, `update(note)`
+- `getAvailabilityService()`, `getAvailabilityTimes({activityId, date, resourceOptionQuantities})`
+- `getMembershipService()`, `getAll()`, `purchase(input)`
+- `getBookingService(integrator?)`, `getById(id, opts?)`, `searchByTimeRange(input)`
+  (`start`→`end` validated + normalized: real dates, start day before end day, span
+  ≤ **28 days**; throws `InvalidInputError` otherwise, see Input conventions),
+  `searchByTimeslot(id, opts?)`, `getGuests(id)`. Read opts (`BookingReadOptions`)
+  are `includeGuests`/`includePriceBreakdown`/`includeAddons` (all default false);
+  `includeAddons` embeds the booking's purchased add-ons in `Booking.addons`
+  (`BookingAddon[]`), **already included** in `valueAmount`/`valueDisplay`, a
+  breakdown for visibility, never sum onto the booking total.
   `getMetaData(id)` → `MetaData[]` (booking custom-field responses, `[]` when not
   found; each `MetaData` carries a typed `value: MetaDataValue | null` discriminated
   union plus a display-safe `displayValue` string on the `MetaData` itself (the
   `html` value's is HTML-escaped); returns only fields whose slug starts with
   `integrators:<integrator>:`,
   that prefix stripped). The `integrator` arg on the accessor scopes
-  `getMetaData` — **do not set it** unless Peek engineering created a custom
+  `getMetaData`, **do not set it** unless Peek engineering created a custom
   integrator id for this integration.
   Eight metadata setters (fixed `fieldName`, caller supplies the value;
   integrator-scoped; return `SetMetaDataResult {success, bookingId, message}`;
@@ -175,27 +176,27 @@ final authority and may still reject the request.
   `makePayment(input)`, `refund(input)`, `createInvoiceLink(id)`,
   `listAddons(id)`, `addAddon(id, {addonOptionId, quantity})`,
   `removeAddon(id, {addonOptionId, quantity})`, `create(input)` (optional
-  `input.listPrice` — total booking price string, commas allowed; split evenly
+  `input.listPrice`, total booking price string, commas allowed; split evenly
   across tickets with the remainder cent on the last, sent per ticket in the
-  activity currency, fallback USD; optional `input.promoCode` — non-empty string
+  activity currency, fallback USD; optional `input.promoCode`, non-empty string
   applied to the `createQuoteV2` quote as an enabled promo code, cannot be
   combined with `input.parentOrderId` or `create` throws; optional
-  `input.resellerId` — channel id (`chn_…`) or agent id (`chnag_…`), validated
+  `input.resellerId`, channel id (`chn_…`) or agent id (`chnag_…`), validated
   against `getAllChannels()` first (unknown id throws) then sent as `channelId`
   on the quote so the booking reads back with a matching `resellerId`, cannot be
   combined with `input.parentOrderId` or `create` throws)
-- `getReviewService()` — `getReviews(productId, reviewCount?, reviewOffset?)`
+- `getReviewService()`, `getReviews(productId, reviewCount?, reviewOffset?)`
   (single newest-first page of `Review`s, count 1–50, offset ≥ 0);
   `getAllReviewSummaries()` → `ProductReviewSummary[]` (one per activity:
-  `avgRating` — decimal, `null` when no ratings — plus `countTotal` and per-star
+  `avgRating`, decimal, `null` when no ratings, plus `countTotal` and per-star
   `countOneStar`…`countFiveStar`). No PII; unaffected by `fullCustomerAccess`.
-- `getCustomQuestionService()` — `getAll()` returns every custom question defined
+- `getCustomQuestionService()`, `getAll()` returns every custom question defined
   on the account (across all activities) as the same `CustomQuestion[]` shape as
   `getProductService().getCustomQuestions(productId)`. The account-wide catalog
   carries no per-activity config, so `order` is `0` and `isRequired` is `false` on
-  every entry. Question definitions, not answers — no PII; unaffected by
+  every entry. Question definitions, not answers, no PII; unaffected by
   `fullCustomerAccess`.
-- `getSeatmapService()` — the seatmap reads and writes:
+- `getSeatmapService()`, the seatmap reads and writes:
   - `getSeatmapForProduct(productId)` → `Seatmap[]`, every seating map configured
     on an activity (empty when the activity is missing or has none). A `Seatmap`
     has `zones` (pricing tiers, each with a nullable `colorHex` and
@@ -205,7 +206,7 @@ final authority and may still reject the request.
     geometry: only `x`/`y` are always set, every other field is `null` where
     absent; `display.type` is `SeatmapDisplayType` (`"SHAPE" | "SECTION" |
     "LABEL"`) and an unrecognized value throws `UnknownSeatmapDisplayTypeError`.
-    Structural layout, not customer data — no PII; unaffected by
+    Structural layout, not customer data, no PII; unaffected by
     `fullCustomerAccess`.
   - `getSeatmapIdsForProduct(productId)` → `SeatmapSummary[]` (`{ id, name }`),
     the lightweight list of every seating map on an activity without the
@@ -221,9 +222,9 @@ final authority and may still reject the request.
     (`SeatmapAssignment[]`, empty unless OCCUPIED). Each `SeatmapAssignment` has
     `occupiedBy` (`SeatmapOccupantType = "GUEST" | "ACCOUNT_USER" |
     "FIELD_LOCATION"`), booking detail (`bookingId`, `bookingDisplayId`,
-    `productId/Name`, `ticketId/Name`, `startsAt`, `endsAt` — GUEST only, else
-    null), and `guestName`. `rangeStart`/`rangeEnd` are flexible — seconds
-    optional, timezone/fractional stripped — normalized to naive
+    `productId/Name`, `ticketId/Name`, `startsAt`, `endsAt`, GUEST only, else
+    null), and `guestName`. `rangeStart`/`rangeEnd` are flexible, seconds
+    optional, timezone/fractional stripped, normalized to naive
     `YYYY-MM-DDTHH:MM:SS` and sent half-open `[start,end)`, and both bounds must
     fall on the same date (throws otherwise). **`guestName` is
     customer PII**: for a GUEST it is the primary guest's name and is gated behind
@@ -247,7 +248,7 @@ final authority and may still reject the request.
     (starts `csb_`) }`; both prefixes and a non-empty list are validated before
     any request (throws `Error` otherwise). `AssignmentResponse` is `{ status:
     "SUCCESS" | "PARTIAL" | "FAILED", successfulAssignments: SuccessfulAssignment[],
-    failedAssignments: string[] }` — each `SuccessfulAssignment` is `{ assignableId
+    failedAssignments: string[] }`, each `SuccessfulAssignment` is `{ assignableId
     (t_…), assignmentId (asa_…, the new record) }`; `failedAssignments` is the
     failed `assignableId`s. Per-assignment failures (overbooking, invalid type, …)
     land in `failedAssignments` and are **not** thrown; only transport/GraphQL
@@ -258,8 +259,21 @@ final authority and may still reject the request.
     (`{ assignmentId, blockId, blockName, ticketHashId }`) for reloading state. A
     batch-level failure union member throws `SeatmapDeleteError` (`.message`);
     transport/GraphQL errors throw as usual.
+- `getStandaloneAddOnSalesService()`, `searchByTimeRange({start, end})` →
+  `StandaloneAddOnSale[]`: standalone retail/POS sales and booking add-on item
+  sales (the `SoldItem` sale type, display id `SI-`), which `BookingService`
+  never returns, used mainly for revenue reconciliation. Matches by **purchase
+  date** (inclusive ISO-8601) and pages through all results; the `start`→`end`
+  span must not exceed **28 days** (same cap as `BookingService`), a wider
+  range or an unparseable date throws before any request. Mirrors `Booking`
+  where concepts align (`itemSnapshot`/`optionQuantities` for
+  `activitySnapshot`/`ticketQuantities`, same `value`/`balance`/`order`/
+  `resellerId`); `forBookingId` is `null` for a standalone sale and the parent
+  `B-` for an add-on (partition client-side to split them). `primaryGuestName`/
+  `Email`/`Phone` are PII, populated only under `fullCustomerAccess` (`""`/null
+  off).
 
-## Sibling accessors (CNG, ACME — REST, not GraphQL)
+## Sibling accessors (CNG, ACME, REST, not GraphQL)
 
 Two brand-parallel accessors sit alongside `PeekAccessService` and share the same
 auth/transport/UI plumbing. Both are **REST** and deliberately minimal today
@@ -271,23 +285,29 @@ deprecated `baseUrl`/`appId` fall back to the app-registry installations API
 default (`<baseUrl>/<appId>` as the base). `createAccessServiceForInstall` routes
 `platform` `"cng"`/`"acme"` to these.
 
-- `CngAccessService` — `getProductService().getAllActivities()` (short-form
+- `CngAccessService`, `getProductService().getAllActivities()` (short-form
   `getAllActivities()`) → `Activity[]` (`Activity`/`ActivityTicket` models).
   Only `productId`/`name`/`color` are populated: `type` is always `"ACTIVITY"`
   and `tickets` is always empty (CNG's products endpoint exposes neither). Only
   active products are returned.
-  Errors surface as `CngApiError`, except HTTP 403 — a missing app permission —
+  Errors surface as `CngApiError`, except HTTP 403, a missing app permission, 
   which surfaces as `CngPermissionError` (`.permissions` lists the permission
   names, e.g. `["products:read"]`; logged at `warn`, meant to be caught and
   shown to the operator).
-- `AcmeAccessService` — `getProductService().getAllActivities()` (short-form
+- `AcmeAccessService`, `getProductService().getAllActivities()` (short-form
   `getAllActivities()`) → `AcmeActivity[]` (`AcmeActivity`/`AcmeActivityTicket`
   models). Errors surface as `AcmeApiError`.
 
 All are exported from the package root `.`; REST paths and raw response shapes
 stay internal.
 
-## Input conventions (enforced in the service layer; violations throw plain Error)
+## Input conventions (enforced in the service layer; violations throw `InvalidInputError`)
+
+Client-input violations throw the exported `InvalidInputError` (extends `Error`;
+stable `.code`, optional `.field`) **before any network call**, catch it and map
+to HTTP 400. `BookingService` exposes pure pre-flight validators that throw it
+without executing: `validateCreateInput`, `validateMakePaymentInput`,
+`validateRefundInput` (the mutating methods run them internally).
 
 - Booking ids normalized (lowercased, `-`→`_`): `B-ABC123` == `b_abc123`.
   Payment/refund need an id resolving to `b_…`.
@@ -296,18 +316,29 @@ stay internal.
 - Payment source ids: `ps_…` or `cash/cash` | `custom/other` | `custom/voucher`.
   Payment ids (refunds): `pmt_…`.
 - Idempotency key required on `makePayment`, `refund`, `create({markAsPaid:true})`.
+- Time-range searches (`BookingService`/`StandaloneAddOnSalesService`
+  `searchByTimeRange`): each bound a real date-only or ISO datetime (impossible
+  dates like `2026-02-30` throw `INVALID_DATE`); start day strictly before end day
+  (`INVALID_DATE_RANGE`); span ≤ **28 days** (`DATE_RANGE_TOO_LARGE`); bounds
+  normalized to canonical UTC `YYYY-MM-DDTHH:mm:ss` before querying. Booking
+  `searchBy` must be `purchaseDate`/`activityDate` (`INVALID_SEARCH_BY`).
+- `getForDay` date must collapse to `YYYY-MM-DD` (`INVALID_DATE`); `filter` must be
+  `all`/`withBookings`/`withoutBookings` (`INVALID_FILTER`).
+- Guest/purchaser contact fields (`create` guest, `purchaseMembership`): `email`
+  (`INVALID_EMAIL`), `phone` (`INVALID_PHONE`), `country` 2-letter (`INVALID_COUNTRY`)
+  validated when provided.
 - `create()` uses pre-resolved ids for product/ticket/time (resolve via product
   + availability services); no free-text matching there. The one exception is
   `CreateBookingInput.customQuestionAnswers?: CustomQuestionAnswerInput[]`
   (`{questionIdOrText, value}`): when supplied, the activity's custom questions
   are fetched and each answer is matched (id or lenient text) and validated by
   type (checkbox `yes/no/true/false`; text verbatim; select-one/location by
-  option id or lenient label) before the quote is made — an unmatched/ambiguous
+  option id or lenient label) before the quote is made, an unmatched/ambiguous
   question or option, or an invalid checkbox value, fails creation up front.
   Per-guest questions are not yet supported (answering one fails creation).
   `CreateBookingInput.requireRequiredQuestions?: boolean` (default `false`)
   additionally enforces that every required (non-per-guest) custom question is
-  answered — validation runs even when `customQuestionAnswers` is empty/omitted,
+  answered, validation runs even when `customQuestionAnswers` is empty/omitted,
   and an unanswered required question fails creation before the quote.
   `CreateBookingInput.acceptAllCustomQuestionIds?: boolean` (default `false`)
   relaxes the id check: a `cq_…` id not in the activity's question list is
@@ -318,12 +349,14 @@ stay internal.
 ## Errors
 
 - `AdminAccountRequiredError` (HTTP 418), `RateLimitError` (HTTP 429 after
-  retries), `PeekGraphQLError` (`.graphqlErrors` holds the raw array — a
+  retries), `PeekGraphQLError` (`.graphqlErrors` holds the raw array, a
   resolver-level failure), `PeekHttpError` (a non-2xx HTTP status other than
-  418/429 with no GraphQL `errors` — e.g. 401/404/5xx; carries `.statusCode`,
+  418/429 with no GraphQL `errors`, e.g. 401/404/5xx; carries `.statusCode`,
   `.url`, and raw `.body`; surfaced before JSON parsing so non-JSON error pages
   keep their status), `PiiAccessDisabledError` (a payment/booking-modification op
-  was called without `fullCustomerAccess`), `InstallWebhookError` (extends
+  was called without `fullCustomerAccess`), `InvalidInputError` (a client-input
+  convention violation, stable `.code` + optional `.field`; thrown before any
+  network call so it maps cleanly to HTTP 400), `InstallWebhookError` (extends
   `JsonWebTokenError`; `parseInstallWebhook`: the token has no `sub`, the body `install_id` is not
   equal to it, or the body `apiUrl` is not a Peek-owned domain; `.reason`), the REST-sibling `CngApiError` /
   `AcmeApiError`, and `CngPermissionError` (CNG HTTP 403; `.permissions`,
@@ -333,10 +366,10 @@ stay internal.
   `availability.status` outside the known set; `.status`), and
   `UnknownSeatmapAssignmentParentError` (an assignment-parent `__typename` outside
   the known set; `.typename`), and `SeatmapDeleteError` (a batch-level
-  `deleteSeatAssignments` failure; the gateway reason is on `.message`) — all
+  `deleteSeatAssignments` failure; the gateway reason is on `.message`), all
   importable; branch with `instanceof`. Token claim
   extraction never throws once the signature verifies: a missing `user` block
-  gives `user: null`, and each user field (including `id`, the person's own id —
+  gives `user: null`, and each user field (including `id`, the person's own id, 
   not an account/partner id) is nullable, with `""`/`"null"` normalized to `null`.
 - Plain `Error` for validation/precondition failures thrown before any request.
 
@@ -347,20 +380,20 @@ no auth/network/`PeekAccessService`; accept the `{<key>:…}` envelope, a bare n
 or a JSON string; never throw on malformed input. Registration is done **once in
 an external system** (App Store config), not from code.
 
-- `parseBookingWebhook(body): Booking` — auto-detects guests/breakdown. Booking
+- `parseBookingWebhook(body): Booking`, auto-detects guests/breakdown. Booking
   payload shape is defined by a GraphQL selection registered externally; paste
   the canonical maximal selection into `output_fields_gql_query`. That string is
-  documented in `docs/webhooks.md` and pinned by a drift-guard test — it is NOT a
+  documented in `docs/webhooks.md` and pinned by a drift-guard test, it is NOT a
   runtime export.
-- `parseWaiverWebhook(body, options?): Waiver` — maps the fixed `snake_case`
+- `parseWaiverWebhook(body, options?): Waiver`, maps the fixed `snake_case`
   `waiver_webhook_data` payload to the clean `Waiver` model. **No query to
-  register** — just subscribe to the `agreement_signature_created` event. Takes
+  register.** Subscribe to the `agreement_signature_created` event. Takes
   the same `AccessOptions`; by default (`fullCustomerAccess` off) `guestName` and
-  `fileUrl` are redacted — pass `{ fullCustomerAccess: true }` to keep them.
-- `parseInstallWebhook(token, body, secret): InstallWebhook` — the install
+  `fileUrl` are redacted, pass `{ fullCustomerAccess: true }` to keep them.
+- `parseInstallWebhook(token, body, secret): InstallWebhook`, the install
   webhook delivers **two payloads at once**: a signed `app_registry_v2` JWT and a
   JSON body. This **verifies** the token (HMAC signature + expiry +
-  `app_registry_v2` issuer + `Joken` audience — same checks as
+  `app_registry_v2` issuer + `Joken` audience, same checks as
   `verifyPeekAuthToken`, throwing the underlying `jsonwebtoken` error on failure,
   one `try/catch` → `401`) and merges both into one flat, JSON-safe
   `InstallWebhook`: `installId`, `accountId` (**also called the partner ID**),
@@ -379,17 +412,16 @@ an external system** (App Store config), not from code.
   (`accountId`/`status`/`displayVersion`/`user`) fall back to the **verified
   token** when the body omits them. This webhook
   is the **only** source of `accountId`, `timezone`, and `apiUrl` in the package
-  — no GraphQL read returns them; **persist them per install**. `status` and `platform`
+, no GraphQL read returns them; **persist them per install**. `status` and `platform`
   are **nullable**: a value this version does not recognise maps to `null` (wire
   value kept on `rawStatus`) rather than being coerced, because Peek does not
   redeliver a 2xx and a coerced status silently drops a lifecycle transition. Give
   both a `default:` branch that fails loudly. `token` is Peek's `x-peek-auth`
-  request header value — pass it as-is, a `Bearer ` prefix is stripped for you.
+  request header value, pass it as-is, a `Bearer ` prefix is stripped for you.
   `secret` is the app's `jwtSecret`, app-wide, so it verifies fine on a brand-new
-  install before any record exists. No query to register; just subscribe to the
-  event.
+  install before any record exists. No query to register. Subscribe to the event.
   - **Deprecated / removed:** `verifyInstallWebhook(token, secret):
-    InstallWebhookClaims` still verifies the token but is `@deprecated` — it reads
+    InstallWebhookClaims` still verifies the token but is `@deprecated`, it reads
     only the token, missing the account name/platform/test flag. `parseInstallEvent`
     (the JSON-body-only parser) has been **removed**. Use `parseInstallWebhook`.
 
@@ -400,10 +432,10 @@ an external system** (App Store config), not from code.
 Browser-only, framework-agnostic Web Components (Custom Elements, light DOM,
 dependency-free) ported from the Peek Odyssey design system. The server library
 above stays DOM-free. **Authoritative per-component contract: `dist/ui/index.d.ts`
-(TSDoc, shipped) — read via go-to-definition. Interactive reference (in-repo, not
+(TSDoc, shipped), read via go-to-definition. Interactive reference (in-repo, not
 shipped): `docs/html/ui.html`.**
 
-Setup — importing the entry registers every `<ody-*>` element as a side effect:
+Setup, importing the entry registers every `<ody-*>` element as a side effect:
 
 ```ts
 import "@peektravel/app-utilities/ui";
@@ -416,17 +448,17 @@ Conventions: scalar config = HTML **attributes**; rich data = JS **properties**
 accept JSON-string attrs like `options='[…]'` / `tabs='[…]'`); output = bubbling
 **`CustomEvent`s** (read `event.detail`); content = light-DOM children.
 
-React 19: JSX props are set as DOM **properties**. Safe by design — every
+React 19: JSX props are set as DOM **properties**. Safe by design, every
 getter-only accessor accepts assignment (registration adds a setter): reflected
 props (`searchable`/`disabled`/`options`) reflect onto the attribute and take
 effect; read-only state props (`isOpen`/`isVisible`) ignore the write (drive them
 via a `ref`'s imperative methods). No `only a getter` crash. TS still types them
-read-only — the setters are a runtime safety net.
+read-only, the setters are a runtime safety net.
 
 Registration is idempotent (importing twice never throws). Lazy registration:
 `odyssey.css` ships a `:not(:defined){visibility:hidden}` guard so un-upgraded
 `<ody-*>` never flash as raw text (load the CSS eagerly), and `whenOdysseyReady()`
-(`Promise<void>`) resolves once every imported element has upgraded — gate first
+(`Promise<void>`) resolves once every imported element has upgraded, gate first
 render on it. `registeredTags()` returns the registered tag list. A failed
 dynamic import rejects at the `import()` call site.
 
@@ -438,7 +470,7 @@ Tags by tier (see `dist/ui/index.d.ts` TSDoc for attributes/events/examples per 
   `ody-inline-list`(+`-item`), `ody-list-item`, `ody-product-indicator`,
   `ody-toggle-button`, `ody-section-rows`/`-columns`(+items), `ody-two-column`(+parts),
   `ody-collapsible-section`, `ody-app-page-container` (required page wrapper for a
-  settings UI — 868/1310px widths, `ody-page` container context, default responsive
+  settings UI, 868/1310px widths, `ody-page` container context, default responsive
   gutter; `flush` opts out)
 - deprecated (kept, unchanged): `ody-divider` → use `ody-horizontal-divider` (the old
   one has zero margin); `ody-page-container` → use `ody-app-page-container` (the old
@@ -465,5 +497,5 @@ datepicker `value`/`change` stay ISO `yyyy-mm-dd`; display is `Intl`-localized
 - Install from the public npm registry: `npm install @peektravel/app-utilities`.
   No registry config or auth token needed. See README "Install".
 - Public entry points: the package root `.` (server library) and `./ui`
-  (+ `./ui/tokens.css`, `./ui/odyssey.css`). Everything else is internal — rely
+  (+ `./ui/tokens.css`, `./ui/odyssey.css`). Everything else is internal, rely
   on those barrels, don't deep-import internal modules.

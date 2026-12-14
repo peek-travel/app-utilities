@@ -13,6 +13,7 @@ import { ResellerService } from "../../src/internal/peek/resellers/reseller-serv
 import { ReviewService } from "../../src/internal/peek/reviews/review-service.js";
 import { CustomQuestionService } from "../../src/internal/peek/custom-questions/custom-question-service.js";
 import { SeatmapService } from "../../src/internal/peek/seatmaps/seatmap-service.js";
+import { StandaloneAddOnSalesService } from "../../src/internal/peek/standalone-addon-sales/standalone-addon-sales-service.js";
 import { ResourcePoolService } from "../../src/internal/peek/resource-pools/resource-pool-service.js";
 import { TimeslotService } from "../../src/internal/peek/timeslots/timeslot-service.js";
 import type { Logger } from "../../src/logger.js";
@@ -296,6 +297,18 @@ describe("PeekAccessService.getProductService", () => {
     const seatmapService = service.getSeatmapService();
     expect(seatmapService).toBeInstanceOf(SeatmapService);
     expect(service.getSeatmapService()).toBe(seatmapService);
+  });
+
+  it("returns a StandaloneAddOnSalesService and memoizes the instance", () => {
+    const { fetchFn } = makeEmptyFetch();
+    const service = new PeekAccessService({
+      ...REQUIRED_CONFIG,
+      fetch: fetchFn,
+    });
+
+    const salesService = service.getStandaloneAddOnSalesService();
+    expect(salesService).toBeInstanceOf(StandaloneAddOnSalesService);
+    expect(service.getStandaloneAddOnSalesService()).toBe(salesService);
   });
 
   it("wires the default endpoint, global fetch, and a minted bearer token", async () => {

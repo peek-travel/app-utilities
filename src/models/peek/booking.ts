@@ -315,7 +315,10 @@ export interface BookingReadOptions {
 export interface BookingTimeRangeSearch extends BookingReadOptions {
   /** Range start (ISO datetime). */
   start: string;
-  /** Range end (ISO datetime). */
+  /**
+   * Range end (ISO datetime). The span from `start` to `end` must not exceed 28
+   * days — a wider range throws before any request.
+   */
   end: string;
   /** Whether the range matches purchase date or activity date. Default: purchaseDate. */
   searchBy?: BookingSearchBy;

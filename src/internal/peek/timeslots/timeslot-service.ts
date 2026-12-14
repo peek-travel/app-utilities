@@ -9,6 +9,7 @@ import type { AccountUserService } from "../account-users/account-user-service.j
 import { SALES_ENDPOINT } from "../gateway-endpoints.js";
 import type { GraphQLBody, GraphQLClient } from "../graphql-client.js";
 import type { ResourcePoolService } from "../resource-pools/resource-pool-service.js";
+import { InvalidInputError } from "../../../errors.js";
 import type {
   AssignGuideResult,
   GuideAssignment,
@@ -41,6 +42,9 @@ const ERROR_MISSING_TIMESLOTS_OR_GUIDES =
 const ERROR_INVALID_ACTION = "Invalid action. Must be either assign or unassign";
 const ERROR_GUIDE_NOT_FOUND = "Guide not found";
 
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const VALID_TIMESLOT_FILTERS: readonly TimeslotFilter[] = ["all", "withBookings", "withoutBookings"];
+
 /** Dependencies the {@link TimeslotService} composes for guide assignment. */
 export interface TimeslotServiceDeps {
   resourcePoolService: ResourcePoolService;
@@ -60,6 +64,7 @@ export class TimeslotService {
     filter: TimeslotFilter = "all",
   ): Promise<Timeslot[]> {
     const normalizedDate = normalizeDate(date);
+    assertTimeslotFilter(filter);
     const body: GraphQLBody<TimeslotsResponse> =
       await this.client.request<TimeslotsResponse>(
         SALES_ENDPOINT,
@@ -191,7 +196,28 @@ function extractProductId(timeslotId: string): string {
 }
 
 /** Timeslot day queries expect a `YYYY-MM-DD` date; drop any time component. */
+/**
+ * Collapses an ISO datetime to its calendar day and validates the result is a
+ * `YYYY-MM-DD` date. Throws {@link InvalidInputError} `INVALID_DATE` otherwise.
+ */
 function normalizeDate(date: string): string {
   /* v8 ignore next -- split always yields at least one element */
-  return date.split("T")[0] ?? date;
+  const day = (date ?? "").split("T")[0] ?? date;
+  if (!DATE_ONLY_REGEX.test(day)) {
+    throw new InvalidInputError("date must be a calendar day (YYYY-MM-DD)", {
+      field: "date",
+      code: "INVALID_DATE",
+    });
+  }
+  return day;
+}
+
+/** Throws {@link InvalidInputError} `INVALID_FILTER` for an unknown timeslot filter. */
+function assertTimeslotFilter(filter: TimeslotFilter): void {
+  if (!VALID_TIMESLOT_FILTERS.includes(filter)) {
+    throw new InvalidInputError(
+      `filter must be one of ${VALID_TIMESLOT_FILTERS.join(", ")}`,
+      { field: "filter", code: "INVALID_FILTER" },
+    );
+  }
 }

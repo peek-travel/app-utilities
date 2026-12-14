@@ -9,11 +9,12 @@ import { SALES_ENDPOINT } from "../gateway-endpoints.js";
 import type { GraphQLBody, GraphQLClient } from "../graphql-client.js";
 import type { ProductService } from "../products/product-service.js";
 import type { ResellerService } from "../resellers/reseller-service.js";
+import { validateSearchRange } from "../search-date-range.js";
 import {
   resolveAccessOptions,
   type AccessOptions,
 } from "../../../access-options.js";
-import { PiiAccessDisabledError } from "../../../errors.js";
+import { InvalidInputError, PiiAccessDisabledError } from "../../../errors.js";
 import type {
   Booking,
   BookingReadOptions,
@@ -83,6 +84,7 @@ import {
   CREATE_ORDER_FROM_QUOTE_MUTATION,
   CREATE_QUOTE_FROM_ORDER_MUTATION,
   CREATE_QUOTE_V2_MUTATION,
+  SEARCH_BY_ACTIVITY_DATE,
   SEARCH_BY_PURCHASE_DATE,
   UPDATE_BOOKING_CHECKIN_MUTATION,
   UPDATE_OPERATOR_NOTES_MUTATION,
@@ -182,6 +184,28 @@ const ERROR_INVALID_ORDER_ID =
 const ERROR_CUSTOM_STATUS_REQUIRED = "customStatus is required and must be a non-empty string";
 const ERROR_GUESTS_REQUIRED = "at least one guest is required";
 const ERROR_ATTACHMENTS_REQUIRED = "at least one attachment is required";
+
+// Stable InvalidInputError codes for client-input violations (400-mappable).
+const CODE_MISSING_REQUIRED = "MISSING_REQUIRED_FIELD";
+const CODE_INVALID_BOOKING_ID = "INVALID_BOOKING_ID";
+const CODE_INVALID_ORDER_ID = "INVALID_ORDER_ID";
+const CODE_INVALID_CURRENCY = "INVALID_CURRENCY";
+const CODE_INVALID_AMOUNT = "INVALID_AMOUNT";
+const CODE_INVALID_PAYMENT_SOURCE = "INVALID_PAYMENT_SOURCE";
+const CODE_INVALID_PAYMENT_ID = "INVALID_PAYMENT_ID";
+const CODE_IDEMPOTENCY_REQUIRED = "IDEMPOTENCY_KEY_REQUIRED";
+const CODE_INVALID_SEARCH_BY = "INVALID_SEARCH_BY";
+const CODE_INVALID_EMAIL = "INVALID_EMAIL";
+const CODE_INVALID_PHONE = "INVALID_PHONE";
+const CODE_INVALID_COUNTRY = "INVALID_COUNTRY";
+const CODE_PROMO_WITH_PARENT_ORDER = "PROMO_CODE_WITH_PARENT_ORDER";
+const CODE_RESELLER_WITH_PARENT_ORDER = "RESELLER_WITH_PARENT_ORDER";
+const CODE_UNKNOWN_RESELLER = "UNKNOWN_RESELLER";
+
+// Guest contact-field patterns (§ guest validation).
+const GUEST_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const GUEST_PHONE_REGEX = /^[0-9+\s()\-.]+$/;
+const GUEST_COUNTRY_REGEX = /^[A-Z]{2}$/i;
 
 // The fixed `fieldName` values the metadata upsert accepts — one per setter.
 const META_FIELD_GUEST = "guest";
@@ -287,6 +311,8 @@ export class BookingService {
 
   /** Returns all bookings matching a time range (paginated). */
   async searchByTimeRange(input: BookingTimeRangeSearch): Promise<Booking[]> {
+    const { start, end } = validateSearchRange(input.start, input.end);
+    const searchBy = assertSearchBy(input.searchBy);
     const includeGuests = input.includeGuests ?? false;
     const includePriceBreakdown = input.includePriceBreakdown ?? false;
     const includeAddons = input.includeAddons ?? false;
@@ -299,9 +325,9 @@ export class BookingService {
         includeAddons,
       ),
       {
-        startDateTime: input.start,
-        endDateTime: input.end,
-        searchBy: input.searchBy ?? SEARCH_BY_PURCHASE_DATE,
+        startDateTime: start,
+        endDateTime: end,
+        searchBy,
         productId: input.productId,
         email: input.email,
         searchString: input.searchString,
@@ -656,7 +682,7 @@ export class BookingService {
    */
   async makePayment(input: MakePaymentInput): Promise<MakePaymentResult> {
     this.assertPiiEnabled("makePayment");
-    this.validatePaymentInput(input);
+    this.validateMakePaymentInput(input);
     const normalized = normalizeBookingId(input.bookingId);
 
     const onFile = await this.getPaymentsOnFile(normalized);
@@ -1055,7 +1081,7 @@ export class BookingService {
    * unanswered; or when the quote/order mutations fail.
    */
   async create(input: CreateBookingInput): Promise<CreatedBooking> {
-    validateCreateInput(input);
+    this.validateCreateInput(input);
 
     // A reseller id, when supplied, must name a real channel/agent on this
     // account — reject an unknown one before any quote exists.
@@ -1336,8 +1362,9 @@ export class BookingService {
       }
     }
     if (!validIds.has(resellerId)) {
-      throw new Error(
+      throw new InvalidInputError(
         `resellerId '${resellerId}' is not a known reseller channel or agent`,
+        { field: "resellerId", code: CODE_UNKNOWN_RESELLER },
       );
     }
   }
@@ -1366,15 +1393,21 @@ export class BookingService {
     return matched.productId;
   }
 
-  private validatePaymentInput(input: MakePaymentInput): void {
+  /**
+   * Validates {@link makePayment} input, throwing {@link InvalidInputError}
+   * before any network call. Exposed so a caller can pre-flight a dry-run
+   * without executing the charge; `makePayment` runs it internally.
+   */
+  validateMakePaymentInput(input: MakePaymentInput): void {
     if (
       !input.paymentSourceId ||
       (!input.paymentSourceId.startsWith(PAYMENT_SOURCE_PREFIX) &&
         !ALLOWED_PAYMENT_SOURCE_IDS.includes(input.paymentSourceId))
     ) {
-      throw new Error(
+      throw new InvalidInputError(
         "paymentSourceId is required and must start with 'ps_' or be one of " +
           "'cash/cash', 'custom/other', 'custom/voucher'",
+        { field: "paymentSourceId", code: CODE_INVALID_PAYMENT_SOURCE },
       );
     }
     assertAmount(input.amount);
@@ -1383,14 +1416,31 @@ export class BookingService {
     assertBookingId(input.bookingId);
   }
 
-  private validateRefundInput(input: RefundInput): void {
+  /**
+   * Validates {@link refund} input, throwing {@link InvalidInputError} before any
+   * network call. Exposed for dry-run pre-flight; `refund` runs it internally.
+   */
+  validateRefundInput(input: RefundInput): void {
     if (!input.paymentId || !input.paymentId.startsWith(PAYMENT_ID_PREFIX)) {
-      throw new Error("paymentId is required and must start with 'pmt_'");
+      throw new InvalidInputError("paymentId is required and must start with 'pmt_'", {
+        field: "paymentId",
+        code: CODE_INVALID_PAYMENT_ID,
+      });
     }
     assertAmount(input.amount);
     assertCurrency(input.currency);
     assertIdempotencyKey(input.idempotencyKey);
     assertBookingId(input.bookingId);
+  }
+
+  /**
+   * Validates {@link create} input, throwing {@link InvalidInputError} before any
+   * network call. Exposed for dry-run pre-flight; `create` runs it internally.
+   * Does not perform the reseller-channel membership check (that needs a network
+   * read) — `create` does that separately.
+   */
+  validateCreateInput(input: CreateBookingInput): void {
+    assertValidCreateInput(input);
   }
 
   private async fetchPaginated(
@@ -1440,27 +1490,59 @@ export class BookingService {
 
 function assertAmount(amount: string): void {
   if (!amount || Number.isNaN(Number(amount))) {
-    throw new Error("amount is required and must be a valid number");
+    throw new InvalidInputError("amount is required and must be a valid number", {
+      field: "amount",
+      code: CODE_INVALID_AMOUNT,
+    });
   }
 }
 
 function assertCurrency(currency: string): void {
   if (!currency || !CURRENCY_CODE_REGEX.test(currency)) {
-    throw new Error("currency is required and must be a 3-letter uppercase code");
+    throw new InvalidInputError("currency is required and must be a 3-letter uppercase code", {
+      field: "currency",
+      code: CODE_INVALID_CURRENCY,
+    });
   }
 }
 
 function assertIdempotencyKey(idempotencyKey: string): void {
   if (!idempotencyKey) {
-    throw new Error("idempotencyKey is required");
+    throw new InvalidInputError("idempotencyKey is required", {
+      field: "idempotencyKey",
+      code: CODE_IDEMPOTENCY_REQUIRED,
+    });
   }
 }
 
 /** Throws unless `bookingId` is a valid booking db id (`b_…`) or display id (`B-…`). */
 function assertBookingId(bookingId: string): void {
   if (!(BOOKING_DB_ID_REGEX.test(bookingId) || BOOKING_DISPLAY_ID_REGEX.test(bookingId))) {
-    throw new Error(ERROR_INVALID_BOOKING_ID);
+    throw new InvalidInputError(ERROR_INVALID_BOOKING_ID, {
+      field: "bookingId",
+      code: CODE_INVALID_BOOKING_ID,
+    });
   }
+}
+
+/**
+ * Normalizes/validates the optional `searchBy`. Returns the resolved value
+ * (defaulting to purchase date); throws {@link InvalidInputError} for an
+ * unknown enum value.
+ */
+function assertSearchBy(
+  searchBy: BookingTimeRangeSearch["searchBy"],
+): NonNullable<BookingTimeRangeSearch["searchBy"]> {
+  if (searchBy === undefined) {
+    return SEARCH_BY_PURCHASE_DATE;
+  }
+  if (searchBy !== SEARCH_BY_PURCHASE_DATE && searchBy !== SEARCH_BY_ACTIVITY_DATE) {
+    throw new InvalidInputError(
+      `searchBy must be "${SEARCH_BY_PURCHASE_DATE}" or "${SEARCH_BY_ACTIVITY_DATE}"`,
+      { field: "searchBy", code: CODE_INVALID_SEARCH_BY },
+    );
+  }
+  return searchBy;
 }
 
 /** Throws unless `customStatus` is a non-empty (non-whitespace) string. */
@@ -1480,32 +1562,80 @@ function assertNonEmptyString(value: unknown, field: string): void {
 /** Throws unless `orderId` is a valid order db id (`o_…`) or display id (`O-…`). */
 function assertOrderId(orderId: string): void {
   if (!(ORDER_DB_ID_REGEX.test(orderId) || ORDER_DISPLAY_ID_REGEX.test(orderId))) {
-    throw new Error(ERROR_INVALID_ORDER_ID);
+    throw new InvalidInputError(ERROR_INVALID_ORDER_ID, {
+      field: "orderId",
+      code: CODE_INVALID_ORDER_ID,
+    });
   }
 }
 
-function validateCreateInput(input: CreateBookingInput): void {
-  if (!input.activityId) throw new Error("activityId is required");
-  if (!input.availabilityTimeId) throw new Error("availabilityTimeId is required");
+/** Throws {@link InvalidInputError} `MISSING_REQUIRED_FIELD` naming `field`. */
+function missingRequired(message: string, field: string): InvalidInputError {
+  return new InvalidInputError(message, { field, code: CODE_MISSING_REQUIRED });
+}
+
+/**
+ * Validates a new booking's guest contact fields. `name` is required; `email`,
+ * `phone`, and `country`, when present and non-empty, must match their formats.
+ */
+function assertValidGuest(guest: CreateBookingInput["guest"]): void {
+  if (!guest || !guest.name) {
+    throw missingRequired("guest name is required", "guest.name");
+  }
+  if (guest.email && !GUEST_EMAIL_REGEX.test(guest.email)) {
+    throw new InvalidInputError("guest email is invalid", {
+      field: "guest.email",
+      code: CODE_INVALID_EMAIL,
+    });
+  }
+  if (guest.phone && !GUEST_PHONE_REGEX.test(guest.phone)) {
+    throw new InvalidInputError("guest phone is invalid", {
+      field: "guest.phone",
+      code: CODE_INVALID_PHONE,
+    });
+  }
+  if (guest.country && !GUEST_COUNTRY_REGEX.test(guest.country)) {
+    throw new InvalidInputError("guest country must be a 2-letter country code", {
+      field: "guest.country",
+      code: CODE_INVALID_COUNTRY,
+    });
+  }
+}
+
+function assertValidCreateInput(input: CreateBookingInput): void {
+  if (!input.activityId) throw missingRequired("activityId is required", "activityId");
+  if (!input.availabilityTimeId) {
+    throw missingRequired("availabilityTimeId is required", "availabilityTimeId");
+  }
   if (!input.tickets || input.tickets.length === 0) {
-    throw new Error("at least one ticket is required");
+    throw missingRequired("at least one ticket is required", "tickets");
   }
   if (input.tickets.some((ticket) => !ticket.resourceOptionId || !(ticket.quantity > 0))) {
-    throw new Error("each ticket requires a resourceOptionId and a positive quantity");
+    throw new InvalidInputError(
+      "each ticket requires a resourceOptionId and a positive quantity",
+      { field: "tickets", code: CODE_MISSING_REQUIRED },
+    );
   }
-  if (!input.guest || !input.guest.name) {
-    throw new Error("guest name is required");
-  }
+  assertValidGuest(input.guest);
   if (input.markAsPaid && !input.idempotencyKey) {
-    throw new Error("idempotencyKey is required when markAsPaid is set");
+    throw new InvalidInputError("idempotencyKey is required when markAsPaid is set", {
+      field: "idempotencyKey",
+      code: CODE_IDEMPOTENCY_REQUIRED,
+    });
   }
   if (input.parentOrderId) {
     assertOrderId(input.parentOrderId);
     if (resolvePromoCode(input)) {
-      throw new Error(ERROR_PROMO_CODE_WITH_PARENT_ORDER);
+      throw new InvalidInputError(ERROR_PROMO_CODE_WITH_PARENT_ORDER, {
+        field: "promoCode",
+        code: CODE_PROMO_WITH_PARENT_ORDER,
+      });
     }
     if (input.resellerId) {
-      throw new Error(ERROR_RESELLER_WITH_PARENT_ORDER);
+      throw new InvalidInputError(ERROR_RESELLER_WITH_PARENT_ORDER, {
+        field: "resellerId",
+        code: CODE_RESELLER_WITH_PARENT_ORDER,
+      });
     }
   }
 }
