@@ -7,8 +7,10 @@ export type ResourcePoolMode = "ACTIVITY" | "ALL";
 
 /** A resource pool on a Peek Pro account. */
 export interface ResourcePool {
-  /** Unique identifier. */
+  /** Unique identifier (gateway UUID). */
   id: string;
+  /** Legacy Mongo ObjectId (as shown in the legacy PP5 UI), or null. */
+  legacyId: string | null;
   /** Display name. */
   name: string;
   /** Image URL, or null. */

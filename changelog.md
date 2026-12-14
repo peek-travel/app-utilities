@@ -12,6 +12,33 @@ action needed; `[additive]` only adds capability.
 
 ---
 
+## Unreleased
+
+### Guide assignment resolves guides by legacy id and matches names loosely `[fix]`
+
+- **What:** `TimeslotService.assignGuide` (and the deprecated
+  `assignTimeslotGuide` proxy) now resolves a guide identifier against the
+  resource pool's **legacy Mongo ObjectId** (the id shown in the legacy PP5
+  guide UI, e.g. `6a6b9431cb4d8b0028f6ffb3`) in addition to the gateway UUID and
+  the backing account-user id, and matches **by name case-insensitively and
+  trimmed**. Previously only the gateway UUID / account-user id matched and names
+  had to be an exact, case-sensitive match, so a guide referenced by its legacy
+  id or by a slightly different-cased name returned `"Guide not found"`.
+- **Why:** operators copy the legacy ObjectId from the PP5 UI, and guide pools
+  are named inconsistently ("Guide 1" vs "guide 1"); both legitimately failed.
+- **Caller action:** none. The resolved value is still the pool UUID, so existing
+  identifiers keep working; more identifiers now resolve.
+
+### `ResourcePool` gains a `legacyId` `[additive]`
+
+- **What:** the `ResourcePool` model (from `ResourcePoolService.getAll()`) gains
+  `legacyId: string | null` — the pool's legacy Mongo ObjectId, or `null`.
+- **Why:** needed to resolve a guide by the id shown in the legacy UI; also
+  useful for cross-referencing against legacy-PP5 data.
+- **Caller action:** none.
+
+---
+
 ## 1.3.1
 
 ### Internal GQL Update

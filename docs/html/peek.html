@@ -389,7 +389,7 @@ render({
      {name:"getById",sig:"(timeslotId: string): Promise&lt;Timeslot | null&gt;",desc:"Single timeslot by id, or <code>null</code>.",notes:"Product id extracted from the <code>&lt;activityId&gt;|...</code> timeslot id."},
      {name:"setAvailability",sig:"(timeslotId: string, status: string): Promise&lt;UpdateTimeslotResult&gt;",desc:"Sets the timeslot status (open/closed).",notes:"Wraps <code>updateTimeslot</code>."},
      {name:"setNotes",sig:"(timeslotId: string, manifestNotes: string): Promise&lt;UpdateTimeslotResult&gt;",desc:"Sets the timeslot manifest notes.",notes:"Wraps <code>updateTimeslot</code>."},
-     {name:"assignGuide",sig:"(assignment: GuideAssignment): Promise&lt;AssignGuideResult&gt;",desc:"Assigns/unassigns guides across timeslots.",notes:"Resolves guides to resource pools (by pool id, account-user id, or name). Throws <code>Error</code> when timeslots/guides empty, when <code>action</code> is neither assign/unassign, or when a guide can't be matched (\"Guide not found: &lt;id&gt;\"). Returns <code>{status:\"error\",…}</code> when the gateway returns no <code>ResourceAllocationRequest</code>."}
+     {name:"assignGuide",sig:"(assignment: GuideAssignment): Promise&lt;AssignGuideResult&gt;",desc:"Assigns/unassigns guides across timeslots.",notes:"Resolves guides to resource pools (by pool UUID, the pool's legacy Mongo ObjectId, account-user id, or name — names matched case-insensitively and trimmed). Throws <code>Error</code> when timeslots/guides empty, when <code>action</code> is neither assign/unassign, or when a guide can't be matched (\"Guide not found: &lt;id&gt;\"). Returns <code>{status:\"error\",…}</code> when the gateway returns no <code>ResourceAllocationRequest</code>."}
    ]
   },
   {
@@ -777,7 +777,8 @@ render({
    ]},
   {name:"ResourcePool",kind:"interface",file:"src/models/peek/resource-pool.ts",desc:"A pool of allocatable resources. Exported: <code>ResourcePoolMode = \"ACTIVITY\" | \"ALL\"</code>.",
    fields:[
-    {name:"id",type:"string",n:false,desc:"Pool id."},
+    {name:"id",type:"string",n:false,desc:"Pool id (gateway UUID)."},
+    {name:"legacyId",type:"string | null",n:true,desc:"Legacy Mongo ObjectId (as shown in the legacy PP5 UI), or <code>null</code>."},
     {name:"name",type:"string",n:false,desc:"Display name."},
     {name:"imageUrl",type:"string | null",n:true,desc:"Image URL, or <code>null</code>."},
     {name:"mode",type:"string",n:false,desc:"Allocation mode reported by Peek."},
