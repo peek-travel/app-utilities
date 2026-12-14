@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>CNG Platform — @peektravel/app-utilities</title>
+<title>CNG Platform, @peektravel/app-utilities</title>
 <script>(function(){try{var u=new URLSearchParams(location.search).get("theme");var s=u||localStorage.getItem("theme");var t=(s==="light"||s==="dark")?s:"light";document.documentElement.setAttribute("data-theme",t);if(u==="light"||u==="dark"){try{localStorage.setItem("theme",u);}catch(e){}}}catch(e){}})();</script>
 <style>
   :root{
@@ -30,7 +30,7 @@
   html,body{margin:0;height:100%}
   body{background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex}
   a{color:var(--accent);text-decoration:none}
-  code,.mono{font-family:var(--mono)}
+  code.mono{font-family:var(--mono)}
   /* sidebar */
   #sidebar{width:300px;min-width:300px;height:100vh;overflow-y:auto;background:var(--panel);border-right:1px solid var(--border);position:sticky;top:0;padding:0 0 40px}
   #brand{padding:18px 20px 12px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel);z-index:2}
@@ -121,7 +121,7 @@
 </main>
 <script>
 /* ---------- shared renderer ---------- */
-function nullCell(n){return n===true?'<span class="null-y">nullable</span>':n==="opt"?'<span class="null-y">optional</span>':'<span class="null-n">—</span>';}
+function nullCell(n){return n===true?'<span class="null-y">nullable</span>':n==="opt"?'<span class="null-y">optional</span>':'<span class="null-n">, </span>';}
 function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
 function slug(s){return s.replace(/[^a-zA-Z0-9]+/g,'-');}
 let LINK_RE=null,LINK_MAP=null;
@@ -161,7 +161,7 @@ function highlight(code){
 }
 
 function render(DATA){
-  document.title = DATA.title+" Platform — @peektravel/app-utilities";
+  document.title = DATA.title+" Platform, @peektravel/app-utilities";
   heroTitle.textContent = DATA.hero;
   heroSub.innerHTML = DATA.heroSub;
   // sort: root *AccessService first, other services A–Z; models A–Z;
@@ -335,7 +335,7 @@ render({
      {name:"getAllActivities",sig:"(): Promise&lt;Product[]&gt;",desc:"Products with type <code>ACTIVITY</code>.",notes:"Filters the activities connection to <code>ACTIVITY_PRODUCT_TYPE</code>."},
      {name:"getAllRentals",sig:"(): Promise&lt;Product[]&gt;",desc:"Products with type <code>RENTAL</code>.",notes:"Filters activities to <code>RENTAL_PRODUCT_TYPE</code>."},
      {name:"getAllAddons",sig:"(): Promise&lt;Product[]&gt;",desc:"Only add-on products.",notes:"Paginated."},
-     {name:"getCustomQuestions",sig:"(productId: string): Promise&lt;CustomQuestion[]&gt;",desc:"Every custom question configured on one activity, in Peek's order.",notes:"Throws <code>Error</code> (\"A non-empty product id is required.\") on blank id before any network call; returns <code>[]</code> for an unknown activity. Definitions only — no PII, unaffected by <code>fullCustomerAccess</code>."}
+     {name:"getCustomQuestions",sig:"(productId: string): Promise&lt;CustomQuestion[]&gt;",desc:"Every custom question configured on one activity, in Peek's order.",notes:"Throws <code>Error</code> (\"A non-empty product id is required.\") on blank id before any network call; returns <code>[]</code> for an unknown activity. Definitions only, no PII, unaffected by <code>fullCustomerAccess</code>."}
    ]
   },
   {
@@ -344,7 +344,7 @@ render({
    desc:"Account-wide custom-question reads.",
    obtain:"PeekAccessService.getCustomQuestionService()",
    methods:[
-     {name:"getAll",sig:"(): Promise&lt;CustomQuestion[]&gt;",desc:"Every custom question defined on the account, across all activities.",notes:"The account-wide catalog carries no per-activity configuration, so <code>order</code> is <code>0</code> and <code>isRequired</code> is <code>false</code> on every entry. Definitions only — no PII, unaffected by <code>fullCustomerAccess</code>. Returns <code>[]</code> when none are defined."}
+     {name:"getAll",sig:"(): Promise&lt;CustomQuestion[]&gt;",desc:"Every custom question defined on the account, across all activities.",notes:"The account-wide catalog carries no per-activity configuration, so <code>order</code> is <code>0</code> and <code>isRequired</code> is <code>false</code> on every entry. Definitions only, no PII, unaffected by <code>fullCustomerAccess</code>. Returns <code>[]</code> when none are defined."}
    ]
   },
   {
@@ -353,12 +353,12 @@ render({
    desc:"Seating-map reads for a product, and seat occupancy for a map over a datetime range.",
    obtain:"PeekAccessService.getSeatmapService()",
    methods:[
-     {name:"getSeatmapForProduct",sig:"(productId: string): Promise&lt;Seatmap[]&gt;",desc:"Every seating map configured on an activity (a product may have more than one).",notes:"Throws <code>Error</code> (\"A non-empty product id is required.\") on blank id before any network call; returns <code>[]</code> when the activity is missing or has no maps. A gateway <code>display.type</code> outside <code>SEATMAP_DISPLAY_TYPES</code> throws <code>UnknownSeatmapDisplayTypeError</code>. Structural layout, not customer data — no PII, unaffected by <code>fullCustomerAccess</code>."},
-     {name:"getSeatmapIdsForProduct",sig:"(productId: string): Promise&lt;SeatmapSummary[]&gt;",desc:"The id and name of every seating map on an activity — a lightweight list without the zone/section/seat layout.",notes:"Simplified counterpart of <code>getSeatmapForProduct</code>. Throws <code>Error</code> (\"A non-empty product id is required.\") on blank id before any network call; returns <code>[]</code> when the activity is missing or has no maps. Structural, not customer data — unaffected by <code>fullCustomerAccess</code>."},
-     {name:"getSeatMapAssignments",sig:"(productId: string, rangeStart: string, rangeEnd: string): Promise&lt;AssignedSeatmap[]&gt;",desc:"Every seating map on an activity with each seat enriched by its occupancy (<code>status</code> + <code>assignedTo</code>) over a datetime range; <code>[]</code> when the activity is missing or has no maps.",notes:"<code>rangeStart</code>/<code>rangeEnd</code> are flexible — seconds optional, timezone/fractional stripped — normalized to naive <code>YYYY-MM-DDTHH:MM:SS</code> and queried half-open (inclusive start, exclusive end); both bounds must fall on the <b>same date</b>. Throws <code>Error</code> (\"A non-empty product id is required.\") on a blank id or a blank/unparseable/out-of-range bound or when the bounds span different dates, before any network call; <code>UnknownSeatmapBlockStatusError</code> / <code>UnknownSeatmapAssignmentParentError</code> on unrecognized gateway values. <b>PII:</b> a GUEST occupant's <code>guestName</code> is customer PII — gated behind <code>fullCustomerAccess</code> (null when off); staff (ACCOUNT_USER) names are not gated."},
-     {name:"assignableBookings",sig:"(productId: string, rangeStart: string, rangeEnd: string): Promise&lt;AssignableBooking[]&gt;",desc:"Confirmed bookings on an activity overlapping a datetime range, each with the tickets that can be assigned to seats (and the seat a ticket currently holds); <code>[]</code> when none match.",notes:"<code>rangeStart</code>/<code>rangeEnd</code> use the same parsing/validation as <code>getSeatMapAssignments</code> — seconds optional, timezone/fractional stripped, normalized to naive <code>YYYY-MM-DDTHH:MM:SS</code>, both bounds on the <b>same date</b> — and queried half-open (inclusive start, exclusive end). Throws <code>Error</code> (\"A non-empty product id is required.\") on a blank id or a blank/unparseable/out-of-range bound or when the bounds span different dates, before any network call. Booking <code>startsAt</code>/<code>endsAt</code> have fractional seconds stripped. <b>PII:</b> <code>guestName</code> is customer PII — gated behind <code>fullCustomerAccess</code> (null when off)."},
-     {name:"assignTicketsToSeats",sig:"(assignments: SeatmapBlockAssignment[]): Promise&lt;AssignmentResponse&gt;",desc:"Bulk-assigns bookable tickets to seats (one batched mutation). Reports per-assignment outcomes: <code>status</code> <code>SUCCESS</code>/<code>PARTIAL</code>/<code>FAILED</code>, the successes as <code>{ assignableId, assignmentId }</code> pairs (the new <code>asa_…</code> record), and the failed <code>assignableId</code>s.",notes:"Validates every <code>assignableId</code> starts with <code>t_</code> and every <code>blockId</code> with <code>csb_</code>, and that at least one assignment is supplied — all before any network call (throws <code>Error</code> otherwise). Per-assignment failures (overbooking, invalid type, …) are reported in <code>failedAssignments</code>, <b>not</b> thrown; only transport-level errors throw."},
-     {name:"deleteSeatAssignments",sig:"(assignmentIds: string[]): Promise&lt;DeletedSeatAssignment[]&gt;",desc:"Deletes seat assignments by id and returns the now-deleted assignments (seat id/name + freed ticket handle) so callers can reload state without a refetch.",notes:"Validates at least one id and that every id starts with <code>asa_</code> — before any network call (throws <code>Error</code> otherwise). A batch-level failure union member throws <code>SeatmapDeleteError</code> (<code>.message</code>); transport errors throw as usual."}
+     {name:"getSeatmapForProduct",sig:"(productId: string): Promise&lt;Seatmap[]&gt;",desc:"Every seating map configured on an activity (a product can have more than one).",notes:"Throws <code>Error</code> (\"A non-empty product id is required.\") on blank id before any network call; returns <code>[]</code> when the activity is missing or has no maps. A gateway <code>display.type</code> outside <code>SEATMAP_DISPLAY_TYPES</code> throws <code>UnknownSeatmapDisplayTypeError</code>. Structural layout, not customer data, no PII, unaffected by <code>fullCustomerAccess</code>."},
+     {name:"getSeatmapIdsForProduct",sig:"(productId: string): Promise&lt;SeatmapSummary[]&gt;",desc:"The id and name of every seating map on an activity, a lightweight list without the zone/section/seat layout.",notes:"Simplified counterpart of <code>getSeatmapForProduct</code>. Throws <code>Error</code> (\"A non-empty product id is required.\") on blank id before any network call; returns <code>[]</code> when the activity is missing or has no maps. Structural, not customer data, unaffected by <code>fullCustomerAccess</code>."},
+     {name:"getSeatMapAssignments",sig:"(productId: string, rangeStart: string, rangeEnd: string): Promise&lt;AssignedSeatmap[]&gt;",desc:"Every seating map on an activity with each seat enriched by its occupancy (<code>status</code> + <code>assignedTo</code>) over a datetime range; <code>[]</code> when the activity is missing or has no maps.",notes:"<code>rangeStart</code>/<code>rangeEnd</code> are flexible, seconds optional, timezone/fractional stripped, normalized to naive <code>YYYY-MM-DDTHH:MM:SS</code> and queried half-open (inclusive start, exclusive end); both bounds must fall on the <b>same date</b>. Throws <code>Error</code> (\"A non-empty product id is required.\") on a blank id or a blank/unparseable/out-of-range bound or when the bounds span different dates, before any network call; <code>UnknownSeatmapBlockStatusError</code> / <code>UnknownSeatmapAssignmentParentError</code> on unrecognized gateway values. <b>PII:</b> a GUEST occupant's <code>guestName</code> is customer PII, gated behind <code>fullCustomerAccess</code> (null when off); staff (ACCOUNT_USER) names are not gated."},
+     {name:"assignableBookings",sig:"(productId: string, rangeStart: string, rangeEnd: string): Promise&lt;AssignableBooking[]&gt;",desc:"Confirmed bookings on an activity overlapping a datetime range, each with the tickets that can be assigned to seats (and the seat a ticket currently holds); <code>[]</code> when none match.",notes:"<code>rangeStart</code>/<code>rangeEnd</code> use the same parsing/validation as <code>getSeatMapAssignments</code>, seconds optional, timezone/fractional stripped, normalized to naive <code>YYYY-MM-DDTHH:MM:SS</code>, both bounds on the <b>same date</b>, and queried half-open (inclusive start, exclusive end). Throws <code>Error</code> (\"A non-empty product id is required.\") on a blank id or a blank/unparseable/out-of-range bound or when the bounds span different dates, before any network call. Booking <code>startsAt</code>/<code>endsAt</code> have fractional seconds stripped. <b>PII:</b> <code>guestName</code> is customer PII, gated behind <code>fullCustomerAccess</code> (null when off)."},
+     {name:"assignTicketsToSeats",sig:"(assignments: SeatmapBlockAssignment[]): Promise&lt;AssignmentResponse&gt;",desc:"Bulk-assigns bookable tickets to seats (one batched mutation). Reports per-assignment outcomes: <code>status</code> <code>SUCCESS</code>/<code>PARTIAL</code>/<code>FAILED</code>, the successes as <code>{ assignableId, assignmentId }</code> pairs (the new <code>asa_…</code> record), and the failed <code>assignableId</code>s.",notes:"Validates every <code>assignableId</code> starts with <code>t_</code> and every <code>blockId</code> with <code>csb_</code>, and that at least one assignment is supplied, all before any network call (throws <code>Error</code> otherwise). Per-assignment failures (overbooking, invalid type, …) are reported in <code>failedAssignments</code>, <b>not</b> thrown; only transport-level errors throw."},
+     {name:"deleteSeatAssignments",sig:"(assignmentIds: string[]): Promise&lt;DeletedSeatAssignment[]&gt;",desc:"Deletes seat assignments by id and returns the now-deleted assignments (seat id/name + freed ticket handle) so callers can reload state without a refetch.",notes:"Validates at least one id and that every id starts with <code>asa_</code>, before any network call (throws <code>Error</code> otherwise). A batch-level failure union member throws <code>SeatmapDeleteError</code> (<code>.message</code>); transport errors throw as usual."}
    ]
   },
   {
@@ -390,7 +390,7 @@ render({
      {name:"getById",sig:"(timeslotId: string): Promise&lt;Timeslot | null&gt;",desc:"Single timeslot by id, or <code>null</code>.",notes:"Product id extracted from the <code>&lt;activityId&gt;|...</code> timeslot id."},
      {name:"setAvailability",sig:"(timeslotId: string, status: string): Promise&lt;UpdateTimeslotResult&gt;",desc:"Sets the timeslot status (open/closed).",notes:"Wraps <code>updateTimeslot</code>."},
      {name:"setNotes",sig:"(timeslotId: string, manifestNotes: string): Promise&lt;UpdateTimeslotResult&gt;",desc:"Sets the timeslot manifest notes.",notes:"Wraps <code>updateTimeslot</code>."},
-     {name:"assignGuide",sig:"(assignment: GuideAssignment): Promise&lt;AssignGuideResult&gt;",desc:"Assigns/unassigns guides across timeslots.",notes:"Resolves guides to resource pools (by pool id, the pool's <code>legacyId</code>, account-user id, or name — names matched case-insensitively and trimmed). Throws <code>Error</code> when timeslots/guides empty, when <code>action</code> is neither assign/unassign, or when a guide can't be matched (\"Guide not found: &lt;id&gt;\"). Returns <code>{status:\"error\",…}</code> when the gateway returns no <code>ResourceAllocationRequest</code>."}
+     {name:"assignGuide",sig:"(assignment: GuideAssignment): Promise&lt;AssignGuideResult&gt;",desc:"Assigns/unassigns guides across timeslots.",notes:"Resolves guides to resource pools (by pool id, the pool's <code>legacyId</code>, account-user id, or name, names matched case-insensitively and trimmed). Throws <code>Error</code> when timeslots/guides empty, when <code>action</code> is neither assign/unassign, or when a guide can't be matched (\"Guide not found: &lt;id&gt;\"). Returns <code>{status:\"error\",…}</code> when the gateway returns no <code>ResourceAllocationRequest</code>."}
    ]
   },
   {
@@ -405,10 +405,10 @@ render({
   {
    name:"StandaloneAddOnSalesService",
    file:"src/internal/peek/standalone-addon-sales/standalone-addon-sales-service.ts",
-   desc:"Reads standalone retail/POS sales, booking add-on item sales, and charges (display id <code>SI-…</code>) — sales that are not <code>Booking</code>s, used mainly for revenue reconciliation.",
+   desc:"Reads standalone retail/POS sales, booking add-on item sales, and charges (display id <code>SI-…</code>), sales that are not <code>Booking</code>s, used mainly for revenue reconciliation.",
    obtain:"PeekAccessService.getStandaloneAddOnSalesService()",
    methods:[
-     {name:"searchByTimeRange",sig:"(input: StandaloneAddOnTimeRangeSearch): Promise&lt;StandaloneAddOnSale[]&gt;",desc:"Every standalone retail/POS and add-on item sale purchased in the range, paging through all results.",notes:"Matches by <b>purchase date</b> (<code>start</code>/<code>end</code>, inclusive ISO-8601). A standalone sale has <code>forBookingId === null</code>; an add-on carries the parent <code>B-…</code> — partition client-side if you need them split. Bounds are validated the same way as <code>BookingService.searchByTimeRange</code> (start day before end day, ≤28-day span, real dates) — a bad range throws <code>InvalidInputError</code> before any request. Primary-guest fields are populated only under <code>fullCustomerAccess</code>."}
+     {name:"searchByTimeRange",sig:"(input: StandaloneAddOnTimeRangeSearch): Promise&lt;StandaloneAddOnSale[]&gt;",desc:"Every standalone retail/POS and add-on item sale purchased in the range, paging through all results.",notes:"Matches by <b>purchase date</b> (<code>start</code>/<code>end</code>, inclusive ISO-8601). A standalone sale has <code>forBookingId === null</code>; an add-on carries the parent <code>B-…</code>, partition client-side if you need them split. Bounds are validated the same way as <code>BookingService.searchByTimeRange</code> (start day before end day, ≤28-day span, real dates), a bad range throws <code>InvalidInputError</code> before any request. Primary-guest fields are populated only under <code>fullCustomerAccess</code>."}
    ]
   },
   {
@@ -424,12 +424,12 @@ render({
   {
    name:"PricingService",
    file:"src/internal/peek/pricing/pricing-service.ts",
-   desc:"Thin, faithful wrapper over Peek pricing primitives — does NOT own override domain logic.",
+   desc:"Thin, faithful wrapper over Peek pricing primitives, does NOT own override domain logic.",
    obtain:"PeekAccessService.getPricingService()",
    methods:[
      {name:"createEngine",sig:"(input: CreateEngineInput): Promise&lt;CreatedPricingEngine&gt;",desc:"Creates a pricing engine; store the returned id.",notes:"Throws <code>Error</code> (\"name is required\") on blank name; throws on Peek <code>InvalidDataError</code> or no data."},
      {name:"updateEngine",sig:"(input: UpdateEngineInput): Promise&lt;PricingEngine&gt;",desc:"Updates an engine's name and/or activity scope.",notes:"Throws on blank <code>engineId</code>/<code>name</code>; on Peek InvalidDataError/NotFoundError; on no data."},
-     {name:"deleteEngine",sig:"(engineId: string): Promise&lt;void&gt;",desc:"Deletes a pricing engine.",notes:"<b>Idempotent</b> — a Peek <code>NotFoundError</code> resolves as success. Throws on blank <code>engineId</code>."},
+     {name:"deleteEngine",sig:"(engineId: string): Promise&lt;void&gt;",desc:"Deletes a pricing engine.",notes:"<b>Idempotent</b>, a Peek <code>NotFoundError</code> resolves as success. Throws on blank <code>engineId</code>."},
      {name:"upsertOverrides",sig:"(input: UpsertOverridesInput): Promise&lt;UpsertOverridesResult&gt;",desc:"Upserts overrides for the engine + date range.",notes:"Validates engine id, date range, activities array, each activity id, and each resource-option override (fixed: 3-letter currency + numeric amount; percentage: numeric and <code>&gt; -100</code>). Throws on validation failure or Peek InvalidDataError."},
      {name:"clearOverrides",sig:"(input: ClearOverridesInput): Promise&lt;UpsertOverridesResult&gt;",desc:"Clears all overrides for the given activities across a date range (upsert with empty overrides).",notes:"Validates <code>engineId</code>, <code>dateRange</code>, <code>activityIds</code> array + each id. Never clear by omitting an activity."}
    ]
@@ -469,7 +469,7 @@ render({
    desc:"Booking operations. Receives the resolved access options (PII on/off) and page size (default 50) from the access service. Also exports <code>AddAddonInput { addonOptionId?: string; addonId?: string /* @deprecated */; quantity: string }</code> and <code>CancelBookingResult { id; displayId; reservationStatus }</code>.",
    obtain:"PeekAccessService.getBookingService(integrator?)",
    notes:[
-     "<b>Integrator:</b> the <code>integrator</code> that scopes <code>getMetaData</code> and the <code>setMetaData…</code> writes is configured once when you obtain the service, via <code>PeekAccessService.getBookingService(integrator?)</code> — it is not a per-call argument. <b>Do not set it</b> unless Peek engineering created a custom integrator id for this integration.",
+     "<b>Integrator:</b> the <code>integrator</code> that scopes <code>getMetaData</code> and the <code>setMetaData…</code> writes is configured once when you obtain the service, via <code>PeekAccessService.getBookingService(integrator?)</code>, it is not a per-call argument. <b>Do not set it</b> unless Peek engineering created a custom integrator id for this integration.",
      "<b>PII gating:</b> when <code>fullCustomerAccess</code> is false, <code>getPaymentsOnFile</code>, <code>makePayment</code>, <code>refund</code>, <code>createInvoiceLink</code>, <code>addAddon</code>, <code>removeAddon</code> throw <code>PiiAccessDisabledError</code> before any network call. Reads/mutations (<code>getById</code>, <code>getGuests</code>, <code>cancel</code>, <code>appendNote</code>, <code>setCheckinStatus</code>, <code>updateCustomStatus</code>) and <code>create</code> (incl. <code>markAsPaid</code>) remain available; PII fields are stripped at the query-builder layer for reads.",
      "<b>Id validation:</b> every booking id checked via <code>assertBookingId</code> (must be <code>b_[a-z0-9]+</code> or <code>B-[A-Z0-9]+</code>) and order ids via <code>assertOrderId</code> (<code>o_…</code>/<code>O-…</code>) <i>before</i> normalization; then <code>normalizeBookingId</code> lowercases and converts <code>-</code>→<code>_</code>."
    ],
@@ -501,7 +501,7 @@ render({
      {name:"listAddons",sig:"(bookingId: string): Promise&lt;BookingAddons&gt;",desc:"Add-ons on a booking, grouped by add-on item.",notes:"Validates booking id; throws when booking not found or multiple bookings match."},
      {name:"addAddon",pii:true,sig:"(bookingId: string, input: AddAddonInput): Promise&lt;BookingAddonsMutationResult&gt;",desc:"Adds an add-on to a booking.",notes:"<code>quantity</code> must be a positive-integer string; <code>addonOptionId</code> required (falls back to deprecated <code>addonId</code>). Resolves parent item via product service; reuses a non-canceled add-on's item refid. Throws on missing option, invalid quantity, add-on not found, or any mutation failure."},
      {name:"removeAddon",pii:true,sig:"(bookingId: string, input: AddAddonInput): Promise&lt;BookingAddonsMutationResult&gt;",desc:"Removes (cancels) add-on options.",notes:"Same three mutations with cancellation vars; cancels up to <code>quantity</code> confirmed options; marks parent canceled only when all options canceled. Throws when no matching confirmed option found."},
-     {name:"create",sig:"(input: CreateBookingInput): Promise&lt;CreatedBooking&gt;",desc:"Creates a booking, optionally attaching it to an existing order and/or marking it paid.",notes:"Validates: <code>activityId</code>, <code>availabilityTimeId</code>, ≥1 ticket with <code>resourceOptionId</code>+positive quantity, guest <code>name</code> (and, when provided, guest <code>email</code>/<code>phone</code>/<code>country</code> formats — <code>INVALID_EMAIL</code>/<code>INVALID_PHONE</code>/<code>INVALID_COUNTRY</code>); <code>idempotencyKey</code> required when <code>markAsPaid</code>; <code>parentOrderId</code> (if set) must be a valid order id; <code>promoCode</code> cannot be combined with <code>parentOrderId</code>; <code>resellerId</code> (if set) must name a known channel/agent and cannot be combined with <code>parentOrderId</code>. Resolves + validates custom-question answers before creating. A set <code>resellerId</code> attaches the booking to that reseller, so it reads back with a matching <code>Booking.resellerId</code>. When <code>parentOrderId</code> is set the booking is attached to that existing order (the returned <code>orderId</code> matches it, and <code>markAsPaid</code> charges the new booking's own balance); otherwise it is created in its own new order. Throws on creation failures."}
+     {name:"create",sig:"(input: CreateBookingInput): Promise&lt;CreatedBooking&gt;",desc:"Creates a booking, optionally attaching it to an existing order and/or marking it paid.",notes:"Validates: <code>activityId</code>, <code>availabilityTimeId</code>, ≥1 ticket with <code>resourceOptionId</code>+positive quantity, guest <code>name</code> (and, when provided, guest <code>email</code>/<code>phone</code>/<code>country</code> formats, <code>INVALID_EMAIL</code>/<code>INVALID_PHONE</code>/<code>INVALID_COUNTRY</code>); <code>idempotencyKey</code> required when <code>markAsPaid</code>; <code>parentOrderId</code> (if set) must be a valid order id; <code>promoCode</code> cannot be combined with <code>parentOrderId</code>; <code>resellerId</code> (if set) must name a known channel/agent and cannot be combined with <code>parentOrderId</code>. Resolves + validates custom-question answers before creating. A set <code>resellerId</code> attaches the booking to that reseller, so it reads back with a matching <code>Booking.resellerId</code>. When <code>parentOrderId</code> is set the booking is attached to that existing order (the returned <code>orderId</code> matches it, and <code>markAsPaid</code> charges the new booking's own balance); otherwise it is created in its own new order. Throws on creation failures."}
    ]
   },
   {
@@ -511,7 +511,7 @@ render({
    obtain:"PeekAccessService.getReviewService()",
    methods:[
      {name:"getReviews",sig:"(productId: string, reviewCount?: number, reviewOffset?: number): Promise&lt;Review[]&gt;",desc:"Up to <code>reviewCount</code> reviews for an activity, newest-first, skipping the <code>reviewOffset</code> newest.",notes:"<code>reviewCount</code> default 50 (validated 1–50); <code>reviewOffset</code> default 0 (validated non-negative). Single-page fetch via connection cursor. Reviewer <code>name</code>/<code>email</code> nulled when PII off. Throws <code>Error</code> on empty <code>productId</code>, invalid count, or invalid offset."},
-     {name:"getAllReviewSummaries",sig:"(): Promise&lt;ProductReviewSummary[]&gt;",desc:"Aggregate review statistics for every activity — average rating and per-star counts.",notes:"Reads the same activity list as <code>getAllProducts</code>. Carries no per-review detail or PII, so it is unaffected by the PII switch. An activity with no reviews returns a <code>null</code> <code>avgRating</code> and zero counts."}
+     {name:"getAllReviewSummaries",sig:"(): Promise&lt;ProductReviewSummary[]&gt;",desc:"Aggregate review statistics for every activity, average rating and per-star counts.",notes:"Reads the same activity list as <code>getAllProducts</code>. Carries no per-review detail or PII, so it is unaffected by the PII switch. An activity with no reviews returns a <code>null</code> <code>avgRating</code> and zero counts."}
    ]
   }
  ],
@@ -526,12 +526,12 @@ render({
   {name:"PeekAuthTokenClaims",kind:"interface",file:"src/models/peek/auth-token.ts",
    desc:"Verified claims returned by <code>PeekAccessService.verifyPeekAuthToken</code>. The <code>installId</code> here is how you obtain the value to configure an access service.",
    fields:[
-    {name:"installId",type:"string",n:false,desc:"Install id the token was minted for — use it as the access-service <code>installId</code>."},
+    {name:"installId",type:"string",n:false,desc:"Install id the token was minted for, use it as the access-service <code>installId</code>."},
     {name:"displayVersion",type:"string",n:false,desc:"App display version from the token."},
     {name:"user",type:"PeekAuthTokenUser | null",n:true,desc:"Authenticated user context, or <code>null</code> when the token carries no user block."}
    ]},
   {name:"PeekAuthTokenUser",kind:"interface",file:"src/models/peek/auth-token.ts",
-   desc:"Authenticated user context on a verified token. Every field is nullable — the token is untrusted even after signature verification.",
+   desc:"Authenticated user context on a verified token. Every field is nullable, the token is untrusted even after signature verification.",
    fields:[
     {name:"email",type:"string | null",n:true,desc:"User email, or <code>null</code>."},
     {name:"id",type:"string | null",n:true,desc:"The user's own Peek user id (identifies the person, not their account), or <code>null</code>."},
@@ -541,7 +541,7 @@ render({
     {name:"platform",type:"PeekPlatform | null",n:true,desc:"Platform that embedded the app, or <code>null</code>."}
    ]},
   {name:"PeekPlatform",kind:"type",file:"src/models/peek/auth-token.ts",
-   desc:"Platform that embedded the app for the session — the single claim identifying which brand a request came from.",def:'"peek" | "cng" | "acme"'},
+   desc:"Platform that embedded the app for the session, the single claim identifying which brand a request came from.",def:'"peek" | "cng" | "acme"'},
   {name:"AddAddonInput",kind:"input",file:"src/internal/peek/bookings/booking-service.ts",
    desc:"Input to <code>BookingService.addAddon</code> / <code>removeAddon</code>.",
    fields:[
@@ -568,7 +568,7 @@ render({
    desc:"Constructor config for <code>PeekAccessService</code>. Adds the Peek-only fields below; all other fields are inherited. Exported from <code>src/index.ts</code>.",
    fields:[
     {name:"gatewayKey",type:"string",n:"opt",desc:"API gateway key, sent as the <code>pk-api-key</code> header. Required in <code>\"v1\"</code> mode (unless an <code>apiUrl</code> is set); not used in <code>\"v2\"</code>."},
-    {name:"mode",type:'"v1" | "v2"',n:false,desc:"<b>Required</b> connection generation (previously optional, default <code>\"v1\"</code>; now mandatory so updates force an explicit choice — the constructor throws if it is missing). <code>\"v2\"</code> (<b>use going forward</b>) routes through the app-registry installations API and <b>requires</b> the install webhook's <code>apiUrl</code> (throws without it). If you lack a webhook <code>apiUrl</code>, build one by appending your <b>app slug</b> to the registry prefix and pass that: <code>https://apps.peek.com/installations-api/&lt;app-slug&gt;</code> (the trailing app-slug segment is required — the prefix alone is not a valid URL; a transitional bridge). <code>\"v1\"</code> (<b>@deprecated, will be removed</b>) is the legacy backoffice gateway and needs <code>gatewayKey</code>; it is the fastest update for installs that relied on the old default."},
+    {name:"mode",type:'"v1" | "v2"',n:false,desc:"<b>Required</b> connection generation (previously optional, default <code>\"v1\"</code>; now mandatory so updates force an explicit choice, the constructor throws if it is missing). <code>\"v2\"</code> (<b>use going forward</b>) routes through the app-registry installations API and <b>requires</b> the install webhook's <code>apiUrl</code> (throws without it). If you lack a webhook <code>apiUrl</code>, build one by appending your <b>app slug</b> to the registry prefix and pass that: <code>https://apps.peek.com/installations-api/&lt;app-slug&gt;</code> (the trailing app-slug segment is required, the prefix alone is not a valid URL; a transitional bridge). <code>\"v1\"</code> (<b>@deprecated, will be removed</b>) is the legacy backoffice gateway and needs <code>gatewayKey</code>; it is the fastest update for installs that relied on the old default."},
     {name:"itemOptionsPageSize",type:"number",n:"opt",desc:"Page size for cursor-paginated item options. Default 50."}
    ]},
   {name:"BaseAccessServiceConfig",kind:"config",file:"src/access-service-config.ts",
@@ -576,7 +576,7 @@ render({
    fields:[
     {name:"installId",type:"string",n:false,desc:"Install ID. Becomes the JWT subject. Required."},
     {name:"jwtSecret",type:"string",n:false,desc:"HMAC secret used to sign the JWT. Required."},
-    {name:"issuer",type:"string",n:false,desc:"JWT issuer — the app name / app ID. Required."},
+    {name:"issuer",type:"string",n:false,desc:"JWT issuer, the app name / app ID. Required."},
     {name:"apiUrl",type:"string",n:"opt",desc:"The install's <b>base API URL</b> (persist the install webhook's <code>apiUrl</code>). Each service class appends its own backoffice slug (e.g. <code>peek_backoffice_api-v1</code>, from that platform's endpoint lookup) when it calls, so different services can route through different slugs. If the URL you pass already carries this platform's slug (dashes or underscores) it is stripped back to the base; a URL carrying a different platform's slug makes the constructor throw. No app-id/gateway segment inserted (so <code>appId</code> not required). Preferred over <code>baseUrl</code>/<code>appId</code>."},
     {name:"appId",type:"string",n:"opt",desc:"<b>@deprecated</b> App ID inserted into the gateway endpoint path. Required only in legacy <code>baseUrl</code> mode."},
     {name:"baseUrl",type:"string",n:"opt",desc:"<b>@deprecated</b> Override the gateway base URL (per-service default). Prefer <code>apiUrl</code>."},
@@ -596,7 +596,7 @@ render({
     {name:"color",type:"string",n:false,desc:"Hex color; add-ons default <code>#FFFFFF</code>; empty string if none."},
     {name:"currency",type:"string",n:false,desc:"ISO 4217 code; empty string for add-ons / when none."},
     {name:"imageUrl",type:"string | null",n:true,desc:"Primary image; <code>null</code> for add-ons / when none."},
-    {name:"description",type:"string | null",n:true,desc:"Long description (may contain HTML); <code>null</code> for add-ons / when none."},
+    {name:"description",type:"string | null",n:true,desc:"Long description (can contain HTML); <code>null</code> for add-ons / when none."},
     {name:"meetingLocation",type:"ProductMeetingLocation | null",n:true,desc:"Meeting point; <code>null</code> for add-ons / when Peek reports none."},
     {name:"tickets",type:"ProductTicket[]",n:false,desc:"Bookable sub-options (resource options or add-on item options)."}
    ]},
@@ -608,7 +608,7 @@ render({
    ]},
   {name:"ProductTicket",kind:"interface",file:"src/models/peek/product.ts",desc:"A bookable sub-option.",
    fields:[
-    {name:"id",type:"string",n:false,desc:"Ticket/option id. Also the <code>resourceOptionId</code> — pass it as a ticket's <code>resourceOptionId</code> on <code>CreateBookingTicket</code>; <code>AvailabilityService.getAvailabilityTimes</code> reports it per slot."},
+    {name:"id",type:"string",n:false,desc:"Ticket/option id. Also the <code>resourceOptionId</code>, pass it as a ticket's <code>resourceOptionId</code> on <code>CreateBookingTicket</code>; <code>AvailabilityService.getAvailabilityTimes</code> reports it per slot."},
     {name:"name",type:"string",n:false,desc:"Ticket/option name."},
     {name:"minPrice",type:"PricingMoney | null",n:true,desc:"Lowest price across range; <code>null</code> for add-ons / when none."},
     {name:"maxPrice",type:"PricingMoney | null",n:true,desc:"Highest price across range; <code>null</code> for add-ons / when none."}
@@ -643,7 +643,7 @@ render({
     {name:"display",type:"SeatmapDisplay",n:false,desc:"Geometry; sections populate <code>label</code>/<code>width</code>/<code>height</code>/<code>type</code>."},
     {name:"groups",type:"SeatmapGroup[]",n:false,desc:"Groups (tables); empty for shapes and labels."}
    ]},
-  {name:"SeatmapGroup",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"A group of blocks — typically one table of seats.",
+  {name:"SeatmapGroup",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"A group of blocks, typically one table of seats.",
    fields:[
     {name:"id",type:"string",n:false,desc:"Group id (e.g. <code>csg_yj9ge</code>)."},
     {name:"name",type:"string",n:false,desc:"Group name (e.g. <code>Table 12</code>)."},
@@ -718,20 +718,20 @@ render({
     {name:"guestName",type:"string | null",n:true,desc:"Primary guest name; <code>null</code> when absent or when <code>fullCustomerAccess</code> is off (customer PII)."},
     {name:"assignableTickets",type:"AssignableTicket[]",n:false,desc:"The booking's tickets that can be assigned to seats."}
    ]},
-  {name:"AssignableTicket",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"A bookable ticket on an AssignableBooking — the unit assigned to a seat.",
+  {name:"AssignableTicket",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"A bookable ticket on an AssignableBooking, the unit assigned to a seat.",
    fields:[
-    {name:"assignableId",type:"string",n:false,desc:"The ticket's stable assignment handle (its <code>hashid</code>) — starts with <code>t_</code>."},
+    {name:"assignableId",type:"string",n:false,desc:"The ticket's stable assignment handle (its <code>hashid</code>), starts with <code>t_</code>."},
     {name:"ticketId",type:"string | null",n:true,desc:"Resource-option id from the snapshot, or <code>null</code>."},
     {name:"ticketName",type:"string | null",n:true,desc:"Resource-option name from the snapshot, or <code>null</code>."},
     {name:"currentlyAssignedTo",type:"CurrentSeatAssignment | null",n:true,desc:"The seat this ticket currently holds, or <code>null</code> when unassigned (the assignable case)."}
    ]},
   {name:"CurrentSeatAssignment",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"The seat a ticket is currently assigned to, when it has one.",
    fields:[
-    {name:"assignmentId",type:"string",n:false,desc:"The seating-assignment record id — starts with <code>asa_</code>."},
+    {name:"assignmentId",type:"string",n:false,desc:"The seating-assignment record id, starts with <code>asa_</code>."},
     {name:"blockId",type:"string | null",n:true,desc:"The assigned seat (block) id, or <code>null</code> when the gateway omits the block."},
     {name:"blockName",type:"string | null",n:true,desc:"The assigned seat's full name (e.g. <code>Table 12, Seat 1</code>), or <code>null</code>."}
    ]},
-  {name:"SeatmapBlockAssignment",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"One seat assignment to request — input to <code>SeatmapService.assignTicketsToSeats</code>.",
+  {name:"SeatmapBlockAssignment",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"One seat assignment to request, input to <code>SeatmapService.assignTicketsToSeats</code>.",
    fields:[
     {name:"assignableId",type:"string",n:false,desc:"The ticket handle to assign (must start with <code>t_</code>)."},
     {name:"blockId",type:"string",n:false,desc:"The seat (block) id to assign it to (must start with <code>csb_</code>)."}
@@ -749,9 +749,9 @@ render({
    ]},
   {name:"AssignmentStatus",kind:"type",file:"src/models/peek/seatmap.ts",
    desc:"Overall outcome of a bulk assignment. Backed by the <code>ASSIGNMENT_STATUSES</code> const: <code>SUCCESS</code> when all succeed, <code>FAILED</code> when all fail, <code>PARTIAL</code> when some of each.",def:'"SUCCESS" | "PARTIAL" | "FAILED"'},
-  {name:"DeletedSeatAssignment",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"A seat assignment just deleted by <code>SeatmapService.deleteSeatAssignments</code> — returned for reloading state.",
+  {name:"DeletedSeatAssignment",kind:"interface",file:"src/models/peek/seatmap.ts",desc:"A seat assignment deleted by <code>SeatmapService.deleteSeatAssignments</code>, returned for reloading state.",
    fields:[
-    {name:"assignmentId",type:"string",n:false,desc:"The (now-deleted) seating-assignment record id — starts with <code>asa_</code>."},
+    {name:"assignmentId",type:"string",n:false,desc:"The (now-deleted) seating-assignment record id, starts with <code>asa_</code>."},
     {name:"blockId",type:"string | null",n:true,desc:"The seat (block) id it occupied, or <code>null</code> when the gateway omits the block."},
     {name:"blockName",type:"string | null",n:true,desc:"The seat's full name (e.g. <code>Table 12, Seat 1</code>), or <code>null</code>."},
     {name:"ticketHashId",type:"string | null",n:true,desc:"The freed ticket's <code>hashid</code> (starts with <code>t_</code>) when the parent is a ticket, else <code>null</code>."}
@@ -839,7 +839,7 @@ render({
   {name:"GuideAssignment",kind:"input",file:"src/models/peek/timeslot.ts",desc:"Input to <code>assignGuide</code>.",
    fields:[
     {name:"timeslotIds",type:"string[]",n:false,desc:"Timeslots to (un)assign."},
-    {name:"guideIds",type:"string[]",n:false,desc:"Guides — matched by pool id, account-user id, or name."},
+    {name:"guideIds",type:"string[]",n:false,desc:"Guides, matched by pool id, account-user id, or name."},
     {name:"action",type:'"assign" | "unassign"',n:false,desc:"Assign or unassign."}
    ]},
   {name:"AssignGuideResult",kind:"interface",file:"src/models/peek/timeslot.ts",desc:"Result of <code>assignGuide</code>.",
@@ -926,7 +926,7 @@ render({
    ]},
   {name:"ResourceOptionOverride",kind:"union",file:"src/models/peek/pricing.ts",desc:"Per-ticket override. Discriminated union on <code>mode</code>.",
    def:'{ id: string; mode: "fixed"; price: PricingMoney }  |  { id: string; mode: "percentage"; percentageAdjustment: string /* decimal string, must be > -100 */ }'},
-  {name:"PricingOverrideFilter",kind:"union",file:"src/models/peek/pricing.ts",desc:"Filter gating when an override applies. An override may carry zero/one/both.",
+  {name:"PricingOverrideFilter",kind:"union",file:"src/models/peek/pricing.ts",desc:"Filter gating when an override applies. An override can carry zero, one, or both.",
    def:'{ spotsTaken: { minSpots?: number; maxSpots?: number } }  /* zero-indexed spots-taken */\n|  { startTimeRange: string }  /* PostgreSQL-style inclusive "[HH:MM:SS,HH:MM:SS]" */'},
   {name:"PricingOverride",kind:"interface",file:"src/models/peek/pricing.ts",desc:"A single override entry.",
    fields:[
@@ -1049,11 +1049,11 @@ render({
     {name:"promptHint",type:"string | null",n:true,desc:"Prompt hint text, or <code>null</code>."},
     {name:"isRequired",type:"boolean",n:false,desc:"Whether the field is required (<code>false</code> when no prompt)."},
     {name:"refid",type:"string",n:false,desc:"The response's reference id."},
-    {name:"displayValue",type:"string",n:false,desc:"Display-safe human string rendering of the value. Always present — <code>\"\"</code> when the value is absent or an unrecognized variant; the <code>html</code> value's rendering is HTML-escaped."},
+    {name:"displayValue",type:"string",n:false,desc:"Display-safe human string rendering of the value. Always present, <code>\"\"</code> when the value is absent or an unrecognized variant; the <code>html</code> value's rendering is HTML-escaped."},
     {name:"value",type:"MetaDataValue | null",n:true,desc:"Typed response value, or <code>null</code> when absent or an unrecognized variant."}
    ]},
   {name:"MetaDataValue",kind:"type",file:"src/models/peek/booking-metadata.ts",
-   desc:"Discriminated union (keyed by <code>kind</code>) of a booking custom-field value — one variant per gateway <code>…FieldResponseValue</code> type. <code>Int</code> → <code>number</code>; <code>Decimal</code> → <code>string</code>; <code>Date</code>/<code>Time</code> → ISO string. The display-safe rendering lives on the parent <code>MetaData.displayValue</code>, not on the variants.",
+   desc:"Discriminated union (keyed by <code>kind</code>) of a booking custom-field value, one variant per gateway <code>…FieldResponseValue</code> type. <code>Int</code> → <code>number</code>; <code>Decimal</code> → <code>string</code>; <code>Date</code>/<code>Time</code> → ISO string. The display-safe rendering lives on the parent <code>MetaData.displayValue</code>, not on the variants.",
    def:'  { kind:"age"; age:number }\n| { kind:"attachment"; attachmentUrl:string; mime:string|null; name:string|null; size:number|null }\n| { kind:"barcode"; barcodeType:MetaDataBarcodeType|null; barcodeValue:string }\n| { kind:"boolean"; boolean:boolean }\n| { kind:"checkbox"; isChecked:boolean }\n| { kind:"currency"; currency:string }\n| { kind:"date"; date:string }\n| { kind:"decimal"; decimal:string|null }\n| { kind:"duration"; amount:number; unit:MetaDataDurationUnit|null }\n| { kind:"email"; email:string|null }\n| { kind:"guest"; name:string|null; email:string|null; dateOfBirth:string|null; notes:string|null; waiverSigned:boolean|null }\n| { kind:"html"; html:string }\n| { kind:"imageUrl"; imageUrl:string }\n| { kind:"integer"; integer:number }\n| { kind:"location"; country:string|null; county:string|null; locality:string|null; postalCode:string|null; region:string|null; streetAddress:string|null }\n| { kind:"longText"; longText:string }\n| { kind:"meta"; meta:unknown }\n| { kind:"percent"; percent:string|null }\n| { kind:"phone"; phone:string }\n| { kind:"shortText"; shortText:string }\n| { kind:"time"; time:string }\n| { kind:"url"; url:string|null }\n| { kind:"volume"; amount:string; unit:MetaDataVolumeUnit|null }\n| { kind:"weight"; amount:string; unit:MetaDataWeightUnit|null }'},
   {name:"MetaDataBarcodeType",kind:"type",file:"src/models/peek/booking-metadata.ts",
    desc:"Barcode symbology on a <code>kind:\"barcode\"</code> value.",def:'"BARCODE_CODE128" | "BARCODE_CODE39" | "DATA_MATRIX" | "EAN_13" | "ITF" | "QR_CODE" | "TEXT" | "UPC"'},
@@ -1140,7 +1140,7 @@ render({
     {name:"customQuestionAnswers",type:"CustomQuestionAnswer[]",n:false,desc:"Booking-level custom answers (PII when populated)."},
     {name:"customGuestQuestionAnswers",type:"CustomQuestionAnswer[]",n:false,desc:"Per-guest/ticket custom answers (PII when populated)."},
     {name:"guests",type:"Guest[]",n:"opt",desc:"Only with <code>includeGuests</code>."},
-    {name:"addons",type:"BookingAddon[]",n:"opt",desc:"Purchased add-ons/additional charges — only with <code>includeAddons</code>. Already included in <code>valueAmount</code>/<code>valueDisplay</code> (a breakdown for visibility, <b>not</b> additive — never sum onto the booking total)."}
+    {name:"addons",type:"BookingAddon[]",n:"opt",desc:"Purchased add-ons/additional charges, only with <code>includeAddons</code>. Already included in <code>valueAmount</code>/<code>valueDisplay</code> (a breakdown for visibility, <b>not</b> additive, never sum onto the booking total)."}
    ]},
   {name:"Ticket",kind:"interface",file:"src/models/peek/booking.ts",desc:"A ticket line on a booking.",
    fields:[
@@ -1212,7 +1212,7 @@ render({
    ]},
   {name:"CreateBookingTicket",kind:"input",file:"src/models/peek/booking.ts",desc:"A ticket to book in <code>create</code>.",
    fields:[
-    {name:"resourceOptionId",type:"string",n:false,desc:"Resource option to book — this is the <code>ProductTicket.id</code> from the activity's <code>tickets</code>."},
+    {name:"resourceOptionId",type:"string",n:false,desc:"Resource option to book, this is the <code>ProductTicket.id</code> from the activity's <code>tickets</code>."},
     {name:"quantity",type:"number",n:false,desc:"Seats (expanded per unit)."}
    ]},
   {name:"CreateBookingGuest",kind:"input",file:"src/models/peek/booking.ts",desc:"The primary guest in <code>create</code>.",
@@ -1237,14 +1237,14 @@ render({
     {name:"tickets",type:"CreateBookingTicket[]",n:false,desc:"Tickets to book."},
     {name:"guest",type:"CreateBookingGuest",n:false,desc:"Primary guest."},
     {name:"operatorNotes",type:"string",n:"opt",desc:"Operator notes."},
-    {name:"listPrice",type:"string",n:"opt",desc:"Total booking list price (positive number string; commas allowed — <code>100</code>, <code>1,000</code>, <code>10.00</code>). Split evenly across tickets (last ticket gets the remainder cent) and sent per ticket in the activity's currency (fallback <code>USD</code>). Omit to use Peek's configured pricing."},
+    {name:"listPrice",type:"string",n:"opt",desc:"Total booking list price (positive number string; commas allowed, <code>100</code>, <code>1,000</code>, <code>10.00</code>). Split evenly across tickets (last ticket gets the remainder cent) and sent per ticket in the activity's currency (fallback <code>USD</code>). Omit to use Peek's configured pricing."},
     {name:"customQuestionAnswers",type:"CustomQuestionAnswerInput[]",n:"opt",desc:"Answers, validated/resolved before creation."},
     {name:"requireRequiredQuestions",type:"boolean",n:"opt",desc:"Fail if a required question unanswered (default false)."},
     {name:"acceptAllCustomQuestionIds",type:"boolean",n:"opt",desc:"Accept a <code>cq_…</code> id not in the activity's question list as a plain text answer instead of failing; by-name answers still must match (default false)."},
     {name:"skipCustomerEmail",type:"boolean",n:"opt",desc:"Suppress confirmation email (default false)."},
     {name:"parentOrderId",type:"string | null",n:"opt",desc:"Attach the new booking to an existing order (<code>o_…</code>/<code>O-…</code>) instead of creating a new one; the returned <code>orderId</code> matches it. Omit to create its own order."},
-    {name:"resellerId",type:"string | null",n:"opt",desc:"Attach the booking to a reseller channel (<code>chn_…</code>) or agent (<code>chnag_…</code>); resolve ids via <code>getResellerService().getAllChannels()</code>. The created booking reads back with a matching <code>resellerId</code>. Validated against <code>getAllChannels()</code> first — an unknown id throws. Cannot be combined with <code>parentOrderId</code>. Omit for a direct booking."},
-    {name:"promoCode",type:"string | null",n:"opt",desc:"Promo code to apply to the booking. When a non-empty string (trimmed), Peek validates and prices it. Empty/whitespace/<code>null</code> means none. Cannot be combined with <code>parentOrderId</code> — <code>create</code> throws."},
+    {name:"resellerId",type:"string | null",n:"opt",desc:"Attach the booking to a reseller channel (<code>chn_…</code>) or agent (<code>chnag_…</code>); resolve ids via <code>getResellerService().getAllChannels()</code>. The created booking reads back with a matching <code>resellerId</code>. Validated against <code>getAllChannels()</code> first, an unknown id throws. Cannot be combined with <code>parentOrderId</code>. Omit for a direct booking."},
+    {name:"promoCode",type:"string | null",n:"opt",desc:"Promo code to apply to the booking. When a non-empty string (trimmed), Peek validates and prices it. Empty/whitespace/<code>null</code> means none. Cannot be combined with <code>parentOrderId</code>, <code>create</code> throws."},
     {name:"markAsPaid",type:"boolean",n:"opt",desc:"Mark paid after creation (requires <code>idempotencyKey</code>)."},
     {name:"markAsPaidAmount",type:"string",n:"opt",desc:"Partial payment amount; defaults to full balance."},
     {name:"idempotencyKey",type:"string",n:"opt",desc:"Idempotency key for the mark-paid charge."}
@@ -1326,7 +1326,7 @@ render({
     {name:"currency",type:"string",n:false,desc:"ISO 4217 currency code."},
     {name:"formatted",type:"string",n:false,desc:"Human-formatted amount (e.g. <code>$50.00</code>)."}
    ]},
-  {name:"BookingAddonMoney",kind:"type",file:"src/models/peek/booking-addon.ts",desc:"<strong>Deprecated</strong> — alias of <code>Money</code>, retained for backwards compatibility.",def:"Money"},
+  {name:"BookingAddonMoney",kind:"type",file:"src/models/peek/booking-addon.ts",desc:"<strong>Deprecated</strong>, alias of <code>Money</code>, retained for backwards compatibility.",def:"Money"},
   {name:"StandaloneAddOnSale",kind:"interface",file:"src/models/peek/standalone-addon-sale.ts",desc:"A standalone retail/POS sale or booking add-on (display id <code>SI-…</code>). Mirrors <code>Booking</code> where the concepts align; <code>forBookingId</code> distinguishes a standalone sale (<code>null</code>) from an add-on on a booking (set). Returned by <code>StandaloneAddOnSalesService.searchByTimeRange</code>.",
    fields:[
     {name:"displayId",type:"string",n:false,desc:"<code>SI-…</code> display id."},
@@ -1338,13 +1338,13 @@ render({
     {name:"reservationStatus",type:"string",n:false,desc:"Reservation lifecycle status."},
     {name:"purchasedAt",type:"string",n:false,desc:"Purchase time in the account's local zone (ISO datetime)."},
     {name:"purchasedAtUtc",type:"string",n:false,desc:"Purchase time in UTC (ISO datetime)."},
-    {name:"value",type:"{ total: Money } | null",n:true,desc:"Total value — the reconciliation figure — or <code>null</code>."},
+    {name:"value",type:"{ total: Money } | null",n:true,desc:"Total value, the reconciliation figure, or <code>null</code>."},
     {name:"balance",type:"{ total: Money } | null",n:true,desc:"Outstanding balance, or <code>null</code>."},
     {name:"order",type:"SoldItemOrder | null",n:true,desc:"Order wrapper carrying the channel/reseller snapshot, or <code>null</code>."},
     {name:"resellerId",type:"string | null",n:true,desc:"Reseller id derived from <code>order.channelSnapshot.id</code>, or <code>null</code>."},
-    {name:"primaryGuestName",type:"string",n:false,desc:"Primary guest name — PII; <code>\"\"</code> unless <code>fullCustomerAccess</code> is set."},
-    {name:"primaryGuestEmail",type:"string | null",n:true,desc:"Primary guest email — PII; <code>null</code> unless <code>fullCustomerAccess</code> is set."},
-    {name:"primaryGuestPhone",type:"string | null",n:true,desc:"Primary guest phone — PII; <code>null</code> unless <code>fullCustomerAccess</code> is set."}
+    {name:"primaryGuestName",type:"string",n:false,desc:"Primary guest name, PII; <code>\"\"</code> unless <code>fullCustomerAccess</code> is set."},
+    {name:"primaryGuestEmail",type:"string | null",n:true,desc:"Primary guest email, PII; <code>null</code> unless <code>fullCustomerAccess</code> is set."},
+    {name:"primaryGuestPhone",type:"string | null",n:true,desc:"Primary guest phone, PII; <code>null</code> unless <code>fullCustomerAccess</code> is set."}
    ]},
   {name:"SoldItemSnapshot",kind:"interface",file:"src/models/peek/standalone-addon-sale.ts",desc:"The purchased item's product snapshot (mirrors <code>Booking.activitySnapshot</code>).",
    fields:[
@@ -1395,7 +1395,7 @@ render({
     {name:"id",type:"string",n:false,desc:"Review id (e.g. <code>rvw_359erv</code>)."},
     {name:"productId",type:"string",n:false,desc:"Activity id."},
     {name:"productName",type:"string",n:false,desc:"Activity name."},
-    {name:"guides",type:"Guide[]",n:false,desc:"Credited guides (may be empty)."},
+    {name:"guides",type:"Guide[]",n:false,desc:"Credited guides (can be empty)."},
     {name:"customerName",type:"string | null",n:true,desc:"Customer name (nulled when PII off)."},
     {name:"customerEmail",type:"string | null",n:true,desc:"Customer email (nulled when PII off)."},
     {name:"activityDate",type:"string",n:false,desc:"Activity date (<code>YYYY-MM-DD</code>) from <code>purchasedFor</code>."},
@@ -1422,10 +1422,10 @@ render({
    ]},
   {name:"AccessOptions",kind:"input",file:"src/access-options.ts",desc:"Cross-cutting access options passed once at access-service construction. Governs PII exposure and payment/modification gating. Threaded into <code>BookingService</code> and <code>ReviewService</code>.",
    fields:[{name:"fullCustomerAccess",type:"boolean",n:"opt",desc:"Expose customer PII and enable payment/modification ops (default false)."}]},
-  {name:"PiiAccessDisabledError",kind:"error class",file:"src/errors.ts",desc:"Thrown by PII-gated <code>BookingService</code> methods (<code>getPaymentsOnFile</code>, <code>makePayment</code>, <code>refund</code>, <code>createInvoiceLink</code>, <code>addAddon</code>, <code>removeAddon</code>) when <code>fullCustomerAccess</code> is off — before any network call.",
-   fields:[{name:"operation",type:"string",n:false,desc:"readonly — the gated operation name that was refused."}]},
+  {name:"PiiAccessDisabledError",kind:"error class",file:"src/errors.ts",desc:"Thrown by PII-gated <code>BookingService</code> methods (<code>getPaymentsOnFile</code>, <code>makePayment</code>, <code>refund</code>, <code>createInvoiceLink</code>, <code>addAddon</code>, <code>removeAddon</code>) when <code>fullCustomerAccess</code> is off, before any network call.",
+   fields:[{name:"operation",type:"string",n:false,desc:"readonly, the gated operation name that was refused."}]},
   {name:"InstallWebhookError",kind:"error class",file:"src/errors.ts",desc:"Thrown by <code>parseInstallWebhook</code> when the token is validly signed but the delivery is rejected: the token has no <code>sub</code>, the body <code>install_id</code> is present and not equal to it, or the body <code>apiUrl</code> is not a Peek-owned domain (<code>peek.com</code>/<code>peeklabs.com</code> or a subdomain). Extends <code>JsonWebTokenError</code> from <code>jsonwebtoken</code>, so an <code>instanceof JsonWebTokenError</code> check also matches it. Respond <code>401</code>.",
-   fields:[{name:"reason",type:"InstallWebhookErrorReason",n:false,desc:"readonly — why the delivery was rejected."}]},
+   fields:[{name:"reason",type:"InstallWebhookErrorReason",n:false,desc:"readonly, why the delivery was rejected."}]},
   {name:"InstallWebhookErrorReason",kind:"type",file:"src/errors.ts",def:'"install_id_mismatch" | "missing_subject" | "invalid_api_url"',desc:"Why <code>InstallWebhookError</code> was thrown: the body <code>install_id</code> is not the token <code>sub</code>, the token has no <code>sub</code>, or the body <code>apiUrl</code> is not a Peek-owned domain."}
  ]
 });
