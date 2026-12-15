@@ -23,7 +23,7 @@ published origin, and the install record needs the webhook.
 ## 3. Check the server
 
 - [ ] The install webhook route is public. It verifies the token and stores the record. It returns `500` on an unknown status or platform.
-- [ ] The settings page sends the `frame-ancestors` header and no `X-Frame-Options: DENY`.
+- [ ] The settings page sends a `frame-ancestors` header that allows `https://pro-app.peek.com`, and no `X-Frame-Options: DENY`.
 - [ ] Every API route verifies the token with the SDK before it reads data. A missing secret gives `500`, a bad token gives `401`, a token for another install gives `403`.
 - [ ] The API client for an install uses the stored `apiUrl` and `platform`.
 - [ ] Every stored record carries the install data id.

@@ -41,15 +41,16 @@ comes only from the install webhook. See [02](02-install-webhook.md).
 
 1. Peek sends a `POST` request to your settings URL. The body carries the token.
 2. Your server answers with the page. A common pattern is a redirect to a `GET` view, because the token cannot travel in a cookie inside a third-party frame.
-3. The page asks the parent frame for a token with `postMessage`. It sends the message `{ type: "peek-iframe-token-refresh" }` to the Peek origin.
+3. The page asks the parent frame for a token with `postMessage`. It sends the message `{ type: "peek-iframe-token-refresh" }` to the Peek Pro origin, `https://pro-app.peek.com`.
 4. Peek answers with `{ type: "peek-token-response", token }`.
 5. The page keeps the token in memory. It renders the content only after the token arrives.
 6. Each data request to your server carries the token, for example in the header `x-peek-auth: Bearer <token>`.
 7. Your server verifies the token with the SDK **before** it touches any data. Then it builds the API client for the install.
 8. On a `401`, the page asks for a new token on the same channel and retries once. A second failure is shown to the operator.
 
-Only one component per page asks for the token. Accept a token response only
-from a Peek origin, and post the request only to that origin.
+Only one component per page asks for the token. Post the request only to the
+Peek Pro origin, never to `*`. Accept a token response only when the message
+origin is a Peek origin.
 
 ## Verify the token on the server
 
@@ -70,14 +71,20 @@ Then apply these rules:
 
 ## Make the page iframe ready
 
-- Send the header `Content-Security-Policy: frame-ancestors 'self' <peek origins>` on the settings routes. Without it the browser shows a blank frame or a "could not connect" error.
+- Allow the Peek Pro back office, `https://pro-app.peek.com`, to open your page in an iframe. Send this header on the settings routes:
+
+  ```http
+  Content-Security-Policy: frame-ancestors 'self' https://pro-app.peek.com
+  ```
+
+  Without it the browser shows a blank frame or a "could not connect" error.
+- To allow every Peek host, use `*.peek.com peek.com` in place of the single origin. The starter kit does this, and also lists the Connect&Go and ACME hosts.
 - Do not send `X-Frame-Options: DENY` on those routes. If your host sets it for you, turn it off for the settings path.
 - Do not use cookies or redirects to carry the token.
 - Do not render data on the server at page load. No token exists at that moment.
 - Do not render an app title bar or navigation. Peek shows the app name around the frame. Start with the content of the app.
 
-The frame-ancestors list of the starter kit covers the Peek, Connect&Go, and
-ACME hosts. See `next.config.ts` in the
+The full frame-ancestors list is in `next.config.ts` of the
 [starter kit](https://github.com/peek-travel/app-cli/tree/main/templates/nextjs-starter-kit).
 
 ## Use the Peek UI components

@@ -9,8 +9,9 @@ to the page with the detail.
 
 **I installed the app and Peek shows "could not connect to https://my-app.example.com/settings".**
 Your host does not allow Peek to embed the page. Send a `frame-ancestors` header
-and remove `X-Frame-Options: DENY` on the settings routes. This is a security
-header on your host, not a code bug. See [03](03-settings-page.md).
+that allows `https://pro-app.peek.com`, and remove `X-Frame-Options: DENY` on the
+settings routes. This is a security header on your host, not a code bug. See
+[03](03-settings-page.md).
 
 **The app is installed but shows no Peek data.**
 Your app has no install record until the install webhook delivers. Check three
