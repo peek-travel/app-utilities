@@ -13,9 +13,9 @@ install id and your app secret. It does not need a user token.
 | From the settings page | A signed-in operator acts in the embedded page. | The verified user token. See [03](03-settings-page.md). |
 | From the server alone | Webhooks, scheduled jobs, public pages, data sync. | Your stored install record. See [02](02-install-webhook.md). |
 
-In both paths, the API URL comes from your stored install record. Look it up by
-the install id. Never take the install id or the API URL from a request
-parameter a caller can forge.
+In both paths, the API URL and the platform come from your stored install
+record. Look them up by the install id. Never hardcode them, and never take
+them from a request parameter a caller can forge.
 
 ## Build the client
 
@@ -38,6 +38,14 @@ service.
 - JavaScript: [README, Resources](../../README.md#resources) and the [Peek HTML reference](../html/peek.html).
 - Python: [README, Resources](https://github.com/peek-travel/app-utilities-py/blob/main/README.md#resources) and the [Peek HTML reference](https://github.com/peek-travel/app-utilities-py/blob/main/docs/html/peek.html).
 
+## Bookings: facts that cost a round trip
+
+- A time range search spans **28 days maximum**. A wider range throws an input error before any request. For a longer period, run several 28-day searches and merge the results.
+- Deduplicate merged results by booking id. Drop bookings with `isCanceled` set, unless your app needs them.
+- Money fields are strings. `valueAmount` is the total. `outstandingBalanceAmount` is the open amount. Taxes and fees are already included in the total. Read the `Booking` model in the HTML reference for every field.
+- The customer's company is not a first-class field. Operators collect it with a custom question. Read it from the custom question answers of the booking.
+- Customer names, emails, and phones are null by default. See the next section.
+
 ## Customer data is off by default
 
 The option `fullCustomerAccess` (`full_customer_access` in Python) is `false`
@@ -53,7 +61,7 @@ construct the access service.
 
 - Normalize booking and order ids to lowercase with underscores before you store or compare them. Example: `B-123ABC` becomes `b_123abc`.
 - Timeslots carry local wall-clock time with no time zone. Do not convert them through a time zone.
-- Key account data on `accountId`. Key install data on `installId`. Remove install data on uninstall.
+- Key account data on `accountId`. Key install data on the install data id. See [05](05-store-your-data.md).
 
 ## Read more
 

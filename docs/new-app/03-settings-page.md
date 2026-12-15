@@ -6,6 +6,13 @@ Peek shows your app to the operator inside the back office. It loads the URL
 you declared with `app_registry_settings_url@v1` in an **iframe**. This page is
 the main page of your app. Build it as a page that runs inside a frame.
 
+## An embedded panel, not a standalone website
+
+- The frame is the product. A page that opens on its own does not show the real flow.
+- Your host must allow Peek to embed the page. If it does not, the install shows an error such as "could not connect to https://my-app.example.com/settings". That is a browser security header on your host, not a code bug. See "Make the page iframe ready" below.
+- Put every operator-facing route under the settings path. Peek loads the settings URL and your page navigates inside the frame from there. The root `/` only redirects.
+- You cannot test the token handshake in a normal browser preview. There is no Peek parent frame there. Test the real flow inside a Peek install. On JavaScript, `peek dev` does this for you through a tunnel.
+
 ## No separate login
 
 The operator is signed in to Peek. Peek passes that identity to your page in a
@@ -23,6 +30,10 @@ Build your own user mapping only if your app must link the Peek user to an
 account in an existing user system. In that case, map on the Peek user id and
 the install id. Do not ask for a password.
 
+If your host platform has its own session, use it only when the page opens
+outside Peek, for example in a direct preview. Inside Peek, the token is the
+identity. This fallback is the reason a login page is never needed.
+
 The user id is the id of the person. It is not the account id. The account id
 comes only from the install webhook. See [02](02-install-webhook.md).
 
@@ -33,9 +44,9 @@ comes only from the install webhook. See [02](02-install-webhook.md).
 3. The page asks the parent frame for a token with `postMessage`. It sends the message `{ type: "peek-iframe-token-refresh" }` to the Peek origin.
 4. Peek answers with `{ type: "peek-token-response", token }`.
 5. The page keeps the token in memory. It renders the content only after the token arrives.
-6. Each data request to your server carries the header `x-peek-auth: Bearer <token>`.
-7. Your server verifies the token with the SDK and builds the API client for the install.
-8. On a `401`, the page asks for a new token on the same channel and retries once.
+6. Each data request to your server carries the token, for example in the header `x-peek-auth: Bearer <token>`.
+7. Your server verifies the token with the SDK **before** it touches any data. Then it builds the API client for the install.
+8. On a `401`, the page asks for a new token on the same channel and retries once. A second failure is shown to the operator.
 
 Only one component per page asks for the token. Accept a token response only
 from a Peek origin, and post the request only to that origin.
@@ -49,13 +60,18 @@ Do not decode the token yourself. Use the SDK.
 | JavaScript | `new PeekAccessService(config).verifyPeekAuthToken(token)` | [`llms.txt`](../../llms.txt) and the [Peek HTML reference](../html/peek.html) |
 | Python | `PeekAccessService(config).verify_peek_auth_token(token)` | [`llms.txt`](https://github.com/peek-travel/app-utilities-py/blob/main/llms.txt) and the [Peek HTML reference](https://github.com/peek-travel/app-utilities-py/blob/main/docs/html/peek.html) |
 
-Return `401` when the token fails. Return `500` when your own configuration
-is missing. Log the reason only. Do not log the token or the claims.
+Then apply these rules:
+
+| Condition | Response |
+| --- | --- |
+| Your own configuration is missing, for example the app secret | `500`. Log the reason. A server misconfiguration must not look like a bad user session. |
+| The token fails verification | `401`. Log the reason only. Do not log the token or the claims. |
+| The token `installId` is not the id of an active stored install | `403`. The install record comes from the webhook. See [02](02-install-webhook.md). |
 
 ## Make the page iframe ready
 
-- Send the header `Content-Security-Policy: frame-ancestors 'self' <peek origins>` on the settings routes. Without it the browser shows a blank frame.
-- Do not send `X-Frame-Options: DENY` on those routes.
+- Send the header `Content-Security-Policy: frame-ancestors 'self' <peek origins>` on the settings routes. Without it the browser shows a blank frame or a "could not connect" error.
+- Do not send `X-Frame-Options: DENY` on those routes. If your host sets it for you, turn it off for the settings path.
 - Do not use cookies or redirects to carry the token.
 - Do not render data on the server at page load. No token exists at that moment.
 - Do not render an app title bar or navigation. Peek shows the app name around the frame. Start with the content of the app.
@@ -67,7 +83,9 @@ ACME hosts. See `next.config.ts` in the
 ## Use the Peek UI components
 
 The JavaScript SDK ships the Odyssey `<ody-*>` web components and CSS tokens.
-They give your page the look of the Peek back office. See the
+They give your page the look of the Peek back office: IBM Plex Sans text, IBM
+Plex Mono for reference numbers, an 868 px content width, pill-shaped primary
+buttons, and hairline borders. See the
 [UI components reference](../html/ui.html) and the
 [README, UI components](../../README.md#ui-components-ui). The components are
 framework-agnostic. A Python backend can serve a page that loads them from the

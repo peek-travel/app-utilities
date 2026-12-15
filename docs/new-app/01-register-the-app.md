@@ -47,6 +47,20 @@ platform-specific. One key per platform holds the platform extensions.
 The manifest does not hold the app slug, the base URL, or the store listing. The
 CLI sets the base URL per environment. You write the listing in the portal.
 
+## The URLs Peek calls
+
+Peek calls two URLs on your server. Both are built from your **published
+origin** plus the path in the manifest.
+
+| URL | Example | Rule |
+| --- | --- | --- |
+| Settings page | `https://my-app.example.com/settings` | Peek loads it in an iframe. Put every operator-facing route under this path, for example `/settings/invoices/42`. The root `/` can redirect to it. |
+| Install webhook | `https://my-app.example.com/webhooks/install` | Peek posts to it without a user session. The route must be public. An app that puts it behind a login answers `401` and no install ever reaches you. |
+
+Use the exact published origin. Do not derive it from the app name. A URL
+registered outside the manifest, for example in the portal, must be the absolute
+URL with that origin.
+
 ## Register with the CLI
 
 The CLI is the tool for the registry. Sign in first.

@@ -7,6 +7,17 @@ settings page in the Peek back office, and sends it install events.
 This guide is an overview. Each step links to a detail page in this folder.
 The detail pages link to the SDK documents. They do not repeat them.
 
+## Read this first
+
+A Peek app is **an embedded panel, not a standalone website**. These five facts
+cause most of the confusion on a first build:
+
+- **The iframe is the product.** Peek loads your settings page inside its back office. A page that opens on its own does not show the real flow. See [03](03-settings-page.md).
+- **Nobody logs in to your app.** Peek sends the identity of the signed-in operator to the page as a signed token. Your app verifies it. It does not build a login. See [03](03-settings-page.md).
+- **The install webhook is the only source of the install id, the account id, and the API URL.** Until the first install event arrives, your app has no install record and cannot load Peek data. That is expected. See [02](02-install-webhook.md).
+- **Data is scoped by install, not by user.** There is no app user per Peek account. Scope every record by the install. See [05](05-store-your-data.md).
+- **The Peek API is per install.** Build the client from the stored install record. Never hardcode an install id, a platform, or an API URL. See [04](04-call-the-api.md).
+
 ## What an app must have
 
 | Part | Why | Detail page |
@@ -15,6 +26,7 @@ The detail pages link to the SDK documents. They do not repeat them.
 | An install webhook endpoint | The only place your app receives the install id, the account id, and the API URL of an install. Without it your app cannot call the Peek API. | [02 The install webhook](02-install-webhook.md) |
 | A settings page that runs in an iframe | Peek loads this page inside the back office. It is the main page an operator sees after the install. | [03 The settings page](03-settings-page.md) |
 | Calls to the Peek API through an SDK | The SDK builds the client for an install, verifies the user token, and parses webhooks. | [04 Call the Peek API](04-call-the-api.md) |
+| Storage scoped by install | Your records belong to an install, not to a user. | [05 Store your data](05-store-your-data.md) |
 
 ## The two SDKs
 
@@ -26,18 +38,8 @@ Use one of the two official SDKs. Do not call the API directly.
 | Python 3.11 or later (async) | `peek-app-utilities` | `pip install peek-app-utilities` |
 
 The two packages have the same version number, the same resources, and the
-same behavior. See [05 The SDKs](05-sdks.md) for the document map of each
+same behavior. See [06 The SDKs](06-sdks.md) for the document map of each
 package.
-
-## How identity works
-
-- **The operator does not log in to your app.** Each request from the embedded
-  page carries a signed token from Peek. The token names the install and the
-  signed-in Peek user. Verify it with the SDK.
-- **Do not build a separate login.** Build one only if you must map the Peek user
-  to an account in an existing user system of your own.
-- **Your server calls the Peek API with the install id and your app secret.** It
-  does not need a user token for that. See [04 Call the Peek API](04-call-the-api.md).
 
 ## The order of work
 
@@ -45,11 +47,16 @@ package.
 2. Build the install webhook endpoint. Store what it delivers. See [02](02-install-webhook.md).
 3. Build the settings page and its API routes. See [03](03-settings-page.md).
 4. Call the Peek API through the SDK. See [04](04-call-the-api.md).
-5. Deploy and go live. See [06 Go-live checklist](06-go-live-checklist.md).
+5. Scope your stored data by install. See [05](05-store-your-data.md).
+6. Publish, register the public URLs, install from Peek, and test inside Peek. See [07 Go-live checklist](07-go-live-checklist.md).
+
+Stuck? See [08 Good to know](08-good-to-know.md) for short answers to the
+questions that come up on a first build.
 
 ## Fast start on JavaScript
 
-The Peek app CLI scaffolds a Next.js app with all four parts in place:
+The Peek app CLI scaffolds a Next.js app with all parts in place. It also runs
+your local app inside a real Peek install through a tunnel:
 
 ```bash
 npm install -g @peektravel/app-cli
@@ -62,5 +69,5 @@ The CLI also writes agent skills into `.claude/skills`. The source of those skil
 is [`src/skills`](https://github.com/peek-travel/app-cli/tree/main/src/skills) in
 the CLI repository. They explain each part of an app in depth.
 
-On another stack, follow the detail pages in this folder and use the Python SDK
-or the JavaScript SDK on your server.
+On another stack or another host, follow the detail pages in this folder and
+use the Python SDK or the JavaScript SDK on your server.
