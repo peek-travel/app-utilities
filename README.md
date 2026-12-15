@@ -291,6 +291,12 @@ both `import` and `require` consumers (including the Node 22 / CommonJS Firebase
 Functions runtime) resolve correctly. Its only runtime dependency is
 `jsonwebtoken`.
 
+## Build a Peek app
+
+New to Peek apps? Start with the [start guide](docs/new-app/README.md). It
+covers the manifest, the required install webhook, the iframe settings page,
+and how the two SDKs fit in.
+
 ## Webhooks
 
 Receiver apps can consume Peek **booking**, **waiver**, and **install** webhooks
@@ -560,6 +566,7 @@ test/                      vitest unit tests (test/ui/* run under happy-dom)
 examples/ui-gallery.html   component gallery (npm run sample)
 dist/                      build output (generated, git-ignored)
 docs/webhooks.md           booking-webhook consumer guide (shipped)
+docs/new-app/              start guide for a new Peek app (manifest, install webhook, settings page)
 docs/internal/             maintainer docs (ARCHITECTURE.md index + topic docs — not shipped)
 llms.txt                   AI-agent quickstart (shipped in the package)
 ```
