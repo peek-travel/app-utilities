@@ -78,7 +78,7 @@ Then apply these rules:
   ```
 
   Without it the browser shows a blank frame or a "could not connect" error.
-- To allow every Peek host, use `*.peek.com peek.com` in place of the single origin. The starter kit does this, and also lists the Connect&Go and ACME hosts.
+- A wildcard such as `*.peek.com peek.com` allows every Peek host, and the starter kit uses it. Many hosting platforms and allowlist settings do not accept a wildcard origin. In that case add `https://pro-app.peek.com` as an explicit entry. When in doubt, list the explicit origin as well as the wildcard.
 - Do not send `X-Frame-Options: DENY` on those routes. If your host sets it for you, turn it off for the settings path.
 - Do not use cookies or redirects to carry the token.
 - Do not render data on the server at page load. No token exists at that moment.
