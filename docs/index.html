@@ -60,6 +60,26 @@
   <p>Interactive reference for the top-level service classes and the clean data models each returns, plus the Odyssey UI web components.</p>
 </header>
 
+<h2 class="section">Build a Peek App</h2>
+<div class="grid">
+  <a class="platform" href="new-app/README.md" data-base="new-app/README.md">
+    <div class="name">Start guide <span class="arrow">→</span></div>
+    <div class="kind">docs/new-app</div>
+    <div class="blurb">How to build an app for the Peek app registry: the manifest, the required <strong>install webhook</strong>, the iframe <strong>settings page</strong>, the per-install API, data scoping, and the Odyssey UI components.</div>
+  </a>
+</div>
+<p class="installnote">Point your development agent (Claude Code, Cursor, Codex, …) at this page to build a Peek app. Copy the link:</p>
+<div class="terminal">
+  <div class="tbar">
+    <i class="r"></i><i class="y"></i><i class="g"></i>
+    <span class="ttl">start guide · URL</span>
+    <button class="copy" id="copyGuide" data-cmd="https://github.com/peek-travel/app-utilities/blob/main/docs/new-app/README.md">Copy</button>
+  </div>
+<pre><span class="c"># paste into your agent prompt, e.g.</span>
+<span class="c"># "Read this guide and build a Peek app that …"</span>
+<span class="pkg">https://github.com/peek-travel/app-utilities/blob/main/docs/new-app/README.md</span></pre>
+</div>
+
 <h2 class="section">Available Platforms</h2>
 <div class="grid" id="grid">
   <a class="platform" href="html/peek.html" data-base="html/peek.html">
@@ -145,12 +165,14 @@ import <span class="pkg">"@peektravel/app-utilities/ui/odyssey.css"</span>;</pre
   });
 
   // copy the install command
-  const ci=document.getElementById('copyInstall');
-  if(ci)ci.addEventListener('click',()=>{
-    const cmd=ci.getAttribute('data-cmd');
-    const done=()=>{const o=ci.textContent;ci.textContent='Copied';setTimeout(()=>{ci.textContent=o;},1200);};
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cmd).then(done).catch(done);}
-    else{try{const t=document.createElement('textarea');t.value=cmd;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);done();}catch(e){}}
+  // copy buttons (install command, start-guide URL)
+  document.querySelectorAll('button.copy[data-cmd]').forEach(ci=>{
+    ci.addEventListener('click',()=>{
+      const cmd=ci.getAttribute('data-cmd');
+      const done=()=>{const o=ci.textContent;ci.textContent='Copied';setTimeout(()=>{ci.textContent=o;},1200);};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(cmd).then(done).catch(done);}
+      else{try{const t=document.createElement('textarea');t.value=cmd;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);done();}catch(e){}}
+    });
   });
 </script>
 </body>
