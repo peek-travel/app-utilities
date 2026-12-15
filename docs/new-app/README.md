@@ -27,6 +27,7 @@ cause most of the confusion on a first build:
 | A settings page that runs in an iframe | Peek loads this page inside the back office. It is the main page an operator sees after the install. | [03 The settings page](03-settings-page.md) |
 | Calls to the Peek API through an SDK | The SDK builds the client for an install, verifies the user token, and parses webhooks. | [04 Call the Peek API](04-call-the-api.md) |
 | Storage scoped by install | Your records belong to an install, not to a user. | [05 Store your data](05-store-your-data.md) |
+| Odyssey UI components | Apps must look like one product. Build the page from the SDK's `<ody-*>` components and tokens. | [06 Design and UI](06-design-and-ui.md) |
 
 ## The two SDKs
 
@@ -38,7 +39,7 @@ Use one of the two official SDKs. Do not call the API directly.
 | Python 3.11 or later (async) | `peek-app-utilities` | `pip install peek-app-utilities` |
 
 The two packages have the same version number, the same resources, and the
-same behavior. See [06 The SDKs](06-sdks.md) for the document map of each
+same behavior. See [07 The SDKs](07-sdks.md) for the document map of each
 package.
 
 ## The order of work
@@ -48,9 +49,10 @@ package.
 3. Build the settings page and its API routes. See [03](03-settings-page.md).
 4. Call the Peek API through the SDK. See [04](04-call-the-api.md).
 5. Scope your stored data by install. See [05](05-store-your-data.md).
-6. Publish, register the public URLs, install from Peek, and test inside Peek. See [07 Go-live checklist](07-go-live-checklist.md).
+6. Build the pages with the Odyssey components. See [06](06-design-and-ui.md).
+7. Publish, register the public URLs, install from Peek, and test inside Peek. See [08 Go-live checklist](08-go-live-checklist.md).
 
-Stuck? See [08 Good to know](08-good-to-know.md) for short answers to the
+Stuck? See [09 Good to know](09-good-to-know.md) for short answers to the
 questions that come up on a first build.
 
 ## Fast start on JavaScript

@@ -1,4 +1,4 @@
-# 08 Good to know
+# 09 Good to know
 
 [Back to the start guide](README.md)
 
@@ -98,22 +98,36 @@ See [04](04-call-the-api.md).
 **Can I test the page in a normal browser preview?**
 Not the real flow. The token handshake needs the Peek parent frame. Test inside
 a Peek install. On JavaScript, `peek dev` installs your local app through a
-tunnel. See [07](07-go-live-checklist.md).
+tunnel. See [08](08-go-live-checklist.md).
 
 **The form looks filled in my screenshot, but the record is empty.**
 Placeholder text looks like real data. Read the stored record, not the
-screenshot. See [07](07-go-live-checklist.md).
+screenshot. See [08](08-go-live-checklist.md).
 
 **Which account do I test on?**
-A sandbox or test account. Never a live operator account. See [07](07-go-live-checklist.md).
+A sandbox or test account. Never a live operator account. See [08](08-go-live-checklist.md).
+
+## Design
+
+**Can I use my own component library?**
+Use the Odyssey `<ody-*>` components from the SDK for every operator-facing
+page. Apps must look like one product in the back office. See [06](06-design-and-ui.md).
+
+**Do I render my app's name at the top of the page?**
+No. Peek draws the app name and navigation around the frame. Open on the content.
+See [06](06-design-and-ui.md).
+
+**My icon does not render and there is no error.**
+The icon name is unknown. Get the names from `iconNames()` or the reference page.
+See [06](06-design-and-ui.md).
 
 ## Platforms
 
 **My app must run on Connect&Go or ACME too.**
 The same registry, manifest, webhook, and token model apply. The install record's
 `platform` field selects the access service. The SDK factory builds the right one.
-See [04](04-call-the-api.md) and [06](06-sdks.md).
+See [04](04-call-the-api.md) and [07](07-sdks.md).
 
 **Can I call the Peek API without the SDK?**
 Use the SDK. Raw calls against a live account are risky and the SDK is the
-supported surface. See [06](06-sdks.md).
+supported surface. See [07](07-sdks.md).

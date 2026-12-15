@@ -1,4 +1,4 @@
-# 07 Go-live checklist
+# 08 Go-live checklist
 
 [Back to the start guide](README.md)
 
@@ -28,6 +28,7 @@ published origin, and the install record needs the webhook.
 - [ ] The API client for an install uses the stored `apiUrl` and `platform`.
 - [ ] Every stored record carries the install data id.
 - [ ] Logs hold no tokens and no customer data.
+- [ ] The pages use the Odyssey `<ody-*>` components and tokens, and show no app title bar. See [06](06-design-and-ui.md).
 
 ## 4. Install and test inside Peek
 

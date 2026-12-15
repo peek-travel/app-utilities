@@ -89,14 +89,10 @@ The full frame-ancestors list is in `next.config.ts` of the
 
 ## Use the Peek UI components
 
-The JavaScript SDK ships the Odyssey `<ody-*>` web components and CSS tokens.
-They give your page the look of the Peek back office: IBM Plex Sans text, IBM
-Plex Mono for reference numbers, an 868 px content width, pill-shaped primary
-buttons, and hairline borders. See the
-[UI components reference](../html/ui.html) and the
-[README, UI components](../../README.md#ui-components-ui). The components are
-framework-agnostic. A Python backend can serve a page that loads them from the
-npm package.
+Build the page from the Odyssey `<ody-*>` web components that ship in the
+JavaScript SDK. They give every app the look of the Peek back office. See
+[06 Design and UI](06-design-and-ui.md) for the style rules and the component
+list.
 
 ## Read more
 
