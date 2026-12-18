@@ -14,7 +14,6 @@ function node(overrides: Partial<SoldItemNode> = {}): SoldItemNode {
     forBookingId: null,
     reservationStatus: "CONFIRMED",
     purchasedAt: "2026-01-02T10:00:00-08:00",
-    purchasedAtUtc: "2026-01-02T18:00:00Z",
     itemSnapshot: { id: "it_1", legacyId: "itleg_1", name: "Souvenir Mug" },
     optionQuantities: [{ quantity: 2, itemOptionSnapshot: { id: "io_1", name: "Large" } }],
     value: { total: { amount: "40.00", currency: "USD", formatted: "$40.00" } },
@@ -39,7 +38,6 @@ describe("fromSoldItemNode", () => {
       forBookingId: null,
       reservationStatus: "CONFIRMED",
       purchasedAt: "2026-01-02T10:00:00-08:00",
-      purchasedAtUtc: "2026-01-02T18:00:00Z",
       value: { total: { amount: "40.00", currency: "USD", formatted: "$40.00" } },
       balance: { total: { amount: "0.00", currency: "USD", formatted: "$0.00" } },
       order: {
@@ -86,7 +84,6 @@ describe("fromSoldItemNode", () => {
       id: "si_9",
       reservationStatus: "CONFIRMED",
       purchasedAt: "2026-01-02T10:00:00-08:00",
-      purchasedAtUtc: "2026-01-02T18:00:00Z",
     });
     expect(result).toMatchObject({
       legacyId: null,

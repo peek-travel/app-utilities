@@ -214,8 +214,9 @@ and the `src/models/peek/waiver.ts` model. See the webhook notes below.
 A resource may split into more than one triad when it carries a distinct
 sub-domain. `bookings` does: alongside `booking-queries`/`booking-converter`,
 the add-on flows live in `addon-queries.ts` (the `sales` add-ons query + raw
-node shapes) and `addon-converter.ts` (raw node → the internal `AddonItem`
-detail model and the clean public `BookingAddon`).
+node shapes) and `addon-converter.ts` (raw node → the detailed `AddonItem` model
+and the clean grouped `BookingAddon`). Both the `AddonItem` detail view
+(`getAddonItems`) and the grouped `BookingAddon` view (`listAddons`) are public.
 
 `bookings` carries a third sub-domain for **custom-field metadata** —
 `metadata-queries.ts` + `metadata-converter.ts`, surfaced by
@@ -380,10 +381,11 @@ account id (the gateway routes by `appId` + `installId`); the account id lives o
 the install webhook alone — the session peek-auth token does not carry one
 (`PeekAuthTokenUser.id` is the acting **user**, not the account). A consumer that
 loses it cannot re-fetch it.
-The detailed `AddonItem`
-model (refids + reservation statuses) is **internal only** — consumers see just
-the grouped `BookingAddons`; the internal model exists solely so add/remove can
-build their mutation payloads.
+The detailed `AddonItem` model (refids + reservation statuses) backs the
+add/remove mutation payloads **and** is exposed to consumers via
+`BookingService.getAddonItems` — the ungrouped counterpart to `listAddons`
+(which returns the clean, grouped `BookingAddons`). `AddonItem`/`AddonItemOption`
+live in `src/models/peek/booking-addon.ts` and are exported from `src/index.ts`.
 
 Recurring patterns inside services:
 - **Cursor pagination** is handled internally and transparently — e.g.

@@ -40,6 +40,7 @@ import type {
   RefundResult,
 } from "../../../models/peek/booking-payment.js";
 import type {
+  AddonItem,
   BookingAddons,
   BookingAddonsMutationResult,
 } from "../../../models/peek/booking-addon.js";
@@ -57,11 +58,7 @@ import {
   type UpsertBookingFieldResponsesResponse,
 } from "./metadata-queries.js";
 import { fromPaymentsOnFileResponse } from "./payments-on-file-converter.js";
-import {
-  type AddonItem,
-  parseSaleNode,
-  toBookingAddon,
-} from "./addon-converter.js";
+import { parseSaleNode, toBookingAddon } from "./addon-converter.js";
 import {
   isCustomQuestionId,
   resolveCustomQuestionAnswers,
@@ -98,6 +95,7 @@ import {
   type ApplyPaymentToOrderResponse,
   type ApplyRefundToOrderResponse,
   type BookingGuestsResponse,
+  type BookingNode,
   type BookingPaymentsOnFileResponse,
   type BookingsResponse,
   type CreateInvoiceLinkResponse,
@@ -226,6 +224,23 @@ const ERROR_UPDATE_QUOTE_FAILED = "Failed to update quote with add-on";
 const ERROR_AMEND_ORDER_FAILED = "Failed to amend order with add-on";
 /** `__typename` of the order's booking sales (vs. other sale-interface members). */
 const BOOKING_TYPENAME = "Booking";
+
+/**
+ * True when a `sales` edge node is a real booking. A purchase-date search sets
+ * no booking-type filter, so the `sales` connection also returns `SoldItem`
+ * (`SI-…`) nodes; those do not match the `... on Booking` fragment and arrive as
+ * `{ __typename: "SoldItem" }` (or `{}`). Pass each node through this before
+ * `fromBookingNode`, which would otherwise turn a non-booking node into an empty
+ * booking. Guard on both the typename and a present id.
+ */
+function isBookingSaleNode(node: BookingNode | undefined | null): node is BookingNode {
+  return (
+    node != null &&
+    (node.__typename === undefined || node.__typename === BOOKING_TYPENAME) &&
+    typeof node.id === "string" &&
+    node.id.length > 0
+  );
+}
 const ERROR_AMEND_NO_MATCHING_BOOKING =
   "Amended order did not contain a booking matching the created refid";
 const ERROR_PROMO_CODE_WITH_PARENT_ORDER =
@@ -303,7 +318,7 @@ export class BookingService {
       );
 
     const firstEdge = (body.data?.sales?.edges ?? [])[0];
-    if (!firstEdge) {
+    if (!firstEdge || !isBookingSaleNode(firstEdge.node)) {
       return null;
     }
     return fromBookingNode(firstEdge.node, includeGuests, includePriceBreakdown, includeAddons);
@@ -802,6 +817,18 @@ export class BookingService {
       throw new Error("Failed to create invoice link");
     }
     return { bookingId: normalized, orderId, invoiceLink: url };
+  }
+
+  /**
+   * Returns the detailed add-on items on a booking, before grouping — one entry
+   * per booking item, with item/option refids and reservation statuses, and
+   * every option (including canceled ones). For the clean, grouped view, use
+   * {@link listAddons}.
+   */
+  async getAddonItems(bookingId: string): Promise<AddonItem[]> {
+    assertBookingId(bookingId);
+    const { items } = await this.fetchBookingSale(bookingId);
+    return items;
   }
 
   /** Returns the add-ons on a booking, grouped by add-on item (clean model). */
@@ -1471,6 +1498,12 @@ export class BookingService {
 
       const sales = body.data?.sales;
       for (const edge of sales?.edges ?? []) {
+        // A purchase-date search returns every sale type in the range, which
+        // includes SoldItem (`SI-…`) nodes; skip them so they do not become
+        // empty bookings.
+        if (!isBookingSaleNode(edge.node)) {
+          continue;
+        }
         bookings.push(
           fromBookingNode(edge.node, includeGuests, includePriceBreakdown, includeAddons),
         );

@@ -103,7 +103,8 @@ like a customer who didn't provide one.
 
 Still available without the flag: `create` (**including `markAsPaid`**),
 `getById`, `getGuests`, `searchByTimeRange`, `searchByTimeslot`, `listAddons`,
-`cancel`, `appendNote`, `setCheckinStatus`, and every other resource service.
+`getAddonItems`, `cancel`, `appendNote`, `setCheckinStatus`, and every other
+resource service.
 
 ### Choosing a value
 
@@ -174,7 +175,10 @@ final authority and can still reject the request.
   `updateCustomStatus(id, customStatus)` → `boolean` (sets the operator custom
   status; not PII-gated), `cancel(id, notes?)`,
   `makePayment(input)`, `refund(input)`, `createInvoiceLink(id)`,
-  `listAddons(id)`, `addAddon(id, {addonOptionId, quantity})`,
+  `listAddons(id)` → grouped `BookingAddons`,
+  `getAddonItems(id)` → `AddonItem[]` (detailed, pre-grouping: item/option
+  refids and reservation statuses, keeps canceled options; not PII-gated),
+  `addAddon(id, {addonOptionId, quantity})`,
   `removeAddon(id, {addonOptionId, quantity})`, `create(input)` (optional
   `input.listPrice`, total booking price string, commas allowed; split evenly
   across tickets with the remainder cent on the last, sent per ticket in the

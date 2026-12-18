@@ -89,6 +89,13 @@ describe("BookingService.getById", () => {
     const { service } = makeService(() => listing([]));
     expect(await service.getById("b_missing")).toBeNull();
   });
+
+  it("returns null when the matched node is not a booking", async () => {
+    const { service } = makeService(() =>
+      listing([{ __typename: "SoldItem", id: "si_1", displayId: "SI-1" }]),
+    );
+    expect(await service.getById("b_1")).toBeNull();
+  });
 });
 
 describe("BookingService booking-id validation", () => {
@@ -135,6 +142,30 @@ describe("BookingService search", () => {
     expect(filter.primaryGuestEmail).toBe("a@x.com");
     expect(filter.bookingFilter.activityIds).toEqual(["act-1"]);
     expect(calls[1]!.variables.after).toBe("c1");
+  });
+
+  it("skips non-booking (SoldItem / empty) nodes in a purchase-date search", async () => {
+    // A purchase-date search returns every sale type in the range. A SoldItem
+    // arrives as { __typename: "SoldItem" }, and a legacy mismatch as {} — both
+    // must be dropped, not converted into empty bookings.
+    const { service } = makeService(() =>
+      listing([NODE, { __typename: "SoldItem", id: "si_1", displayId: "SI-1" }, {}]),
+    );
+
+    const bookings = await service.searchByTimeRange({
+      start: "2026-07-01T00:00:00Z",
+      end: "2026-07-28T00:00:00Z",
+      searchBy: "purchaseDate",
+    });
+
+    expect(bookings).toHaveLength(1);
+    expect(bookings[0]!.bookingId).toBe("b_1");
+  });
+
+  it("selects __typename on the sales node", async () => {
+    const { service, calls } = makeService(() => listing([NODE]));
+    await service.searchByTimeRange({ start: "2026-01-01T00:00:00Z", end: "2026-01-29T00:00:00Z" });
+    expect(calls[0]!.query).toContain("__typename");
   });
 
   it("throws (before any request) when the time range exceeds 28 days", async () => {
@@ -1159,6 +1190,74 @@ describe("BookingService.listAddons", () => {
   it("requires a booking id", async () => {
     const { service } = makeService(listHandler([addonBookingNode([])]));
     await expect(service.listAddons("  ")).rejects.toThrow(/bookingId is required/);
+  });
+});
+
+describe("BookingService.getAddonItems", () => {
+  function listHandler(nodes: object[]): Handler {
+    return () => salesAddons(nodes);
+  }
+
+  it("returns detailed items before grouping, keeping canceled options", async () => {
+    const nodes = [
+      addonBookingNode([
+        itemNode([
+          optionNode({ refid: "or-1" }),
+          optionNode({ refid: "or-2", reservationStatus: "CANCELED" }),
+        ]),
+      ]),
+    ];
+    const { service } = makeService(listHandler(nodes));
+
+    const items = await service.getAddonItems("B-1");
+
+    expect(items).toEqual([
+      {
+        bookingId: "b_1",
+        displayId: "B-1",
+        orderId: "o_1",
+        total: ADDON_MONEY,
+        bookingQuoteRefid: "bq-1",
+        bookingQuoteReservationStatus: "CONFIRMED",
+        addonItemOptions: [
+          {
+            itemId: "item-1",
+            optionId: "opt-1",
+            itemName: "Safety Gear",
+            optionName: "Helmet",
+            optionRefid: "or-1",
+            optionReservationStatus: "CONFIRMED",
+            itemReservationStatus: "CONFIRMED",
+            itemRefid: "ir-1",
+          },
+          {
+            itemId: "item-1",
+            optionId: "opt-1",
+            itemName: "Safety Gear",
+            optionName: "Helmet",
+            optionRefid: "or-2",
+            optionReservationStatus: "CANCELED",
+            itemReservationStatus: "CONFIRMED",
+            itemRefid: "ir-1",
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("requires a booking id", async () => {
+    const { service } = makeService(listHandler([addonBookingNode([])]));
+    await expect(service.getAddonItems("  ")).rejects.toThrow(/bookingId is required/);
+  });
+
+  it("throws when the booking is not found", async () => {
+    const { service } = makeService(listHandler([]));
+    await expect(service.getAddonItems("B-1")).rejects.toThrow(/Booking not found/);
+  });
+
+  it("throws when more than one booking matches", async () => {
+    const { service } = makeService(listHandler([addonBookingNode([]), addonBookingNode([])]));
+    await expect(service.getAddonItems("B-1")).rejects.toThrow(/Expected exactly one booking/);
   });
 });
 

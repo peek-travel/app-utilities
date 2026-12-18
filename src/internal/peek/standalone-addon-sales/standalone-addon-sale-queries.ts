@@ -33,7 +33,6 @@ function buildSoldItemFields(fullCustomerAccess: boolean): string {
       forBookingId
       reservationStatus
       purchasedAt
-      purchasedAtUtc
       itemSnapshot { id legacyId name }
       optionQuantities {
         quantity
@@ -93,7 +92,6 @@ export interface SoldItemNode {
   forBookingId?: string | null;
   reservationStatus: string;
   purchasedAt: string;
-  purchasedAtUtc: string;
   itemSnapshot?: { id: string; legacyId: string | null; name: string } | null;
   optionQuantities?: Array<{
     quantity: number;

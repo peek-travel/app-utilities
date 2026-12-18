@@ -27,7 +27,6 @@ export function fromSoldItemNode(node: SoldItemNode): StandaloneAddOnSale {
     forBookingId: node.forBookingId ?? null,
     reservationStatus: node.reservationStatus,
     purchasedAt: node.purchasedAt,
-    purchasedAtUtc: node.purchasedAtUtc,
     value: node.value ?? null,
     balance: node.balance ?? null,
     order: node.order

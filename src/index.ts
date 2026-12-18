@@ -208,6 +208,8 @@ export type {
   RefundResult,
 } from "./models/peek/booking-payment.js";
 export type {
+  AddonItem,
+  AddonItemOption,
   BookingAddon,
   BookingAddonMoney,
   BookingAddonOption,

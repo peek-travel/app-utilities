@@ -27,9 +27,11 @@ load-bearing rules:
   don't add more, and don't promote them in examples or docs.
   `PeekAccessService` + config, the resource service classes and the
   option/result types callers need, the data-model **types**, `Logger` /
-  `noopLogger`, and the typed error classes. Query strings, raw response
-  interfaces, and internal detail models (e.g. the add-on `AddonItem`) stay
-  internal — add a model to `index.ts` only if a consumer genuinely needs it.
+  `noopLogger`, and the typed error classes. Query strings and raw response
+  node interfaces (e.g. the add-on `SalesAddonItemNode`) stay internal — add a
+  model to `index.ts` only if a consumer genuinely needs it. The add-on
+  `AddonItem`/`AddonItemOption` detail models were promoted from internal to
+  exported for exactly that reason (`BookingService.getAddonItems`).
 - **Stay dependency-light.** `jsonwebtoken` is the only runtime dependency.
   Prefer Node built-ins (`node:crypto` `randomUUID`, native `fetch`) over adding
   a package; flag it for the user before introducing a new runtime dependency.

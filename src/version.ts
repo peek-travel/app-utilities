@@ -18,4 +18,4 @@
  *
  * See **Versioning** in `CLAUDE.md` for everything that moves together on a bump.
  */
-export const VERSION = "1.4.0";
+export const VERSION = "1.4.1";

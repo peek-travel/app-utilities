@@ -67,7 +67,9 @@ describe("buildBookingGuestsQuery", () => {
     const query = collapse(buildBookingGuestsQuery(false));
     expect(query).toContain("bookingGuests { id isParticipant optinSms optinMarketing }");
     expect(query).toContain("primaryGuest { id isParticipant optinSms optinMarketing }");
-    expect(query).not.toContain("name");
+    // Guard against the guest-identity PII block; match the field selection, not
+    // the bare substring "name" (which now appears inside "__typename").
+    expect(query).not.toContain("name country dateOfBirth");
     expect(query).not.toContain("email");
     expect(query).not.toContain("fieldResponses");
   });

@@ -52,7 +52,6 @@ function soldItemNode(displayId: string) {
     id: displayId.toLowerCase().replace("-", "_"),
     reservationStatus: "CONFIRMED",
     purchasedAt: "2026-01-02T10:00:00-08:00",
-    purchasedAtUtc: "2026-01-02T18:00:00Z",
   };
 }
 
@@ -83,6 +82,15 @@ describe("StandaloneAddOnSalesService.searchByTimeRange", () => {
     expect(filter.primaryGuestEmail).toBeUndefined();
     expect(calls[0]!.variables.first).toBe(50);
     expect(calls[0]!.variables.after).toBeNull();
+  });
+
+  it("does not select the SoldItem-invalid purchasedAtUtc field, but keeps purchasedAt", async () => {
+    // Regression: SoldItem has no purchasedAtUtc field; selecting it made the
+    // gateway reject the whole document, so every call failed.
+    const { service, calls } = makeService(() => page([], null, false));
+    await service.searchByTimeRange(RANGE);
+    expect(calls[0]!.query).not.toContain("purchasedAtUtc");
+    expect(calls[0]!.query).toContain("purchasedAt");
   });
 
   it("pages through all sales via pageInfo.endCursor until hasNextPage is false", async () => {
