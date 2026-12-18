@@ -14,6 +14,38 @@ on. A `[fix]` entry corrects broken behavior and needs no action. An
 
 ## 1.4.1
 
+### `StandaloneAddOnSalesService.searchByTimeRange` now works `[fix]`
+
+- **What:** every call to `searchByTimeRange` failed with `PeekGraphQLError`.
+  The read now returns the standalone sales for the range. The
+  `StandaloneAddOnSale` model loses the `purchasedAtUtc` field. A standalone sale
+  carries no UTC purchase time, so the field never held a value.
+- **Why:** the read requested a field that does not exist on a standalone sale.
+  The gateway rejected the request before it returned any data.
+- **Caller action:** for the local purchase time, use `purchasedAt`. To get UTC,
+  convert `purchasedAt` in your code. Remove any use of `purchasedAtUtc` on a
+  `StandaloneAddOnSale`.
+
+### `BookingService.searchByTimeRange` no longer returns empty bookings `[fix]`
+
+- **What:** a purchase-date search returned some empty booking objects together
+  with the real bookings. Each empty object had an empty `bookingId` and
+  `displayId`. The search now returns only real bookings.
+- **Why:** a purchase-date search returns every sale type in the range, which
+  includes standalone sales. A standalone sale is not a booking, so it became an
+  empty booking object.
+- **Caller action:** none. You can remove any code that filters out empty
+  bookings.
+
+### `PeekGraphQLError.message` names the first GraphQL error `[fix]`
+
+- **What:** the message was always `GraphQL request failed`. It now adds the
+  first GraphQL error message, for example `GraphQL request failed: Field "x" is
+  not defined by type "Y"`. The raw errors stay on `.graphqlErrors`.
+- **Why:** the generic message hid the cause and made a failure hard to find.
+- **Caller action:** none. If your code matches the exact old message text,
+  update that match.
+
 ### `BookingService.getAddonItems` returns detailed add-on items `[additive]`
 
 - **What:** `BookingService` gains the `getAddonItems(bookingId)` method. The

@@ -51,16 +51,39 @@ export class RateLimitError extends Error {
   }
 }
 
+/** The base message when no GraphQL error detail is available. */
+const GRAPHQL_ERROR_BASE_MESSAGE = "GraphQL request failed";
+
+/**
+ * Builds the {@link PeekGraphQLError} message, appending the first GraphQL
+ * error's `message` when present (e.g. `GraphQL request failed: Field "types" is
+ * not defined by type "SalesFilter"`). The full `errors` array is still kept on
+ * `.graphqlErrors`; this only makes the single most useful line visible on
+ * `.message`, which is what a connector typically logs.
+ */
+function buildGraphQLErrorMessage(graphqlErrors: unknown[]): string {
+  const first = Array.isArray(graphqlErrors) ? graphqlErrors[0] : undefined;
+  const detail =
+    typeof first === "object" &&
+    first !== null &&
+    typeof (first as { message?: unknown }).message === "string"
+      ? ((first as { message: string }).message || "").trim()
+      : "";
+  return detail ? `${GRAPHQL_ERROR_BASE_MESSAGE}: ${detail}` : GRAPHQL_ERROR_BASE_MESSAGE;
+}
+
 /**
  * Thrown when a GraphQL response contains an `errors` array. The raw errors are
- * preserved on {@link PeekGraphQLError.graphqlErrors} for inspection.
+ * preserved on {@link PeekGraphQLError.graphqlErrors} for inspection, and the
+ * first error's message is appended to `.message` so a log line names the real
+ * cause instead of a generic "GraphQL request failed".
  */
 export class PeekGraphQLError extends Error {
   /** The raw `errors` array returned by the GraphQL endpoint. */
   public readonly graphqlErrors: unknown[];
 
-  constructor(graphqlErrors: unknown[], message = "GraphQL request failed") {
-    super(message);
+  constructor(graphqlErrors: unknown[], message?: string) {
+    super(message ?? buildGraphQLErrorMessage(graphqlErrors));
     this.name = "PeekGraphQLError";
     this.graphqlErrors = graphqlErrors;
   }

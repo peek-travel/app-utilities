@@ -28,6 +28,7 @@ export function buildSalesQuery(nodeBody: string): string {
         pageInfo { endCursor hasNextPage }
         edges {
           node {
+            __typename
             ${nodeBody}
           }
         }
@@ -572,6 +573,8 @@ export function buildBookingsVariables(params: {
 // ---- Raw response shapes -------------------------------------------------
 
 export interface BookingNode {
+  /** The sale node's GraphQL type; `"Booking"` for a real booking. */
+  __typename?: string;
   displayId?: string;
   id?: string;
   // Base bookings query selects name/email/phone; when guests are requested the
