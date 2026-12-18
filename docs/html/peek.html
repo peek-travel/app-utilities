@@ -498,6 +498,7 @@ render({
      {name:"validateMakePaymentInput",sig:"(input: MakePaymentInput): void",desc:"Validates make-payment input, throwing <code>InvalidInputError</code>; runs no network. Pre-flight for a dry-run."},
      {name:"validateRefundInput",sig:"(input: RefundInput): void",desc:"Validates refund input, throwing <code>InvalidInputError</code>; runs no network. Pre-flight for a dry-run."},
      {name:"createInvoiceLink",pii:true,sig:"(bookingId: string): Promise&lt;InvoiceLinkResult&gt;",desc:"Creates an invoice link for the booking's order.",notes:"Throws when booking/order not found or link creation fails."},
+     {name:"getAddonItems",sig:"(bookingId: string): Promise&lt;AddonItem[]&gt;",desc:"Detailed add-on items on a booking, before grouping — item/option refids and reservation statuses, keeping every option (including canceled).",notes:"Validates booking id; throws when booking not found or multiple bookings match."},
      {name:"listAddons",sig:"(bookingId: string): Promise&lt;BookingAddons&gt;",desc:"Add-ons on a booking, grouped by add-on item.",notes:"Validates booking id; throws when booking not found or multiple bookings match."},
      {name:"addAddon",pii:true,sig:"(bookingId: string, input: AddAddonInput): Promise&lt;BookingAddonsMutationResult&gt;",desc:"Adds an add-on to a booking.",notes:"<code>quantity</code> must be a positive-integer string; <code>addonOptionId</code> required (falls back to deprecated <code>addonId</code>). Resolves parent item via product service; reuses a non-canceled add-on's item refid. Throws on missing option, invalid quantity, add-on not found, or any mutation failure."},
      {name:"removeAddon",pii:true,sig:"(bookingId: string, input: AddAddonInput): Promise&lt;BookingAddonsMutationResult&gt;",desc:"Removes (cancels) add-on options.",notes:"Same three mutations with cancellation vars; cancels up to <code>quantity</code> confirmed options; marks parent canceled only when all options canceled. Throws when no matching confirmed option found."},
@@ -1373,6 +1374,27 @@ render({
     {name:"addonOptionId",type:"string",n:false,desc:"Item option id."},
     {name:"addonOptionName",type:"string",n:false,desc:"Item option name."},
     {name:"quantity",type:"number",n:false,desc:"Live (non-canceled) units."}
+   ]},
+  {name:"AddonItem",kind:"interface",file:"src/models/peek/booking-addon.ts",desc:"A detailed add-on item on a booking, before grouping. One entry per booking item, with refids and reservation statuses, keeping every option. Returned by <code>getAddonItems</code>.",
+   fields:[
+    {name:"bookingId",type:"string",n:false,desc:"Booking id."},
+    {name:"displayId",type:"string",n:false,desc:"Human-facing display id."},
+    {name:"orderId",type:"string",n:false,desc:"Order id."},
+    {name:"total",type:"Money | null",n:true,desc:"Line-item total for this add-on item, when present."},
+    {name:"bookingQuoteRefid",type:"string",n:false,desc:"Booking quote refid."},
+    {name:"bookingQuoteReservationStatus",type:"string",n:false,desc:"Booking quote reservation status (e.g. <code>CONFIRMED</code>, <code>CANCELED</code>)."},
+    {name:"addonItemOptions",type:"AddonItemOption[]",n:false,desc:"Options on this item, one entry per unit (never grouped)."}
+   ]},
+  {name:"AddonItemOption",kind:"interface",file:"src/models/peek/booking-addon.ts",desc:"One add-on option on a booking, with the refids and reservation statuses that identify it.",
+   fields:[
+    {name:"itemId",type:"string",n:false,desc:"Add-on item id."},
+    {name:"optionId",type:"string",n:false,desc:"Add-on item option id."},
+    {name:"itemName",type:"string",n:false,desc:"Add-on item name."},
+    {name:"optionName",type:"string",n:false,desc:"Add-on item option name."},
+    {name:"optionRefid",type:"string",n:false,desc:"Item option refid."},
+    {name:"optionReservationStatus",type:"string",n:false,desc:"Item option reservation status (e.g. <code>CONFIRMED</code>, <code>CANCELED</code>)."},
+    {name:"itemReservationStatus",type:"string",n:false,desc:"Parent item reservation status."},
+    {name:"itemRefid",type:"string",n:false,desc:"Parent item refid."}
    ]},
   {name:"BookingAddon",kind:"interface",file:"src/models/peek/booking-addon.ts",desc:"An add-on on a booking, grouped by add-on item.",
    fields:[

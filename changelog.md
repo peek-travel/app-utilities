@@ -12,6 +12,23 @@ on. A `[fix]` entry corrects broken behavior and needs no action. An
 
 ---
 
+## 1.4.1
+
+### `BookingService.getAddonItems` returns detailed add-on items `[additive]`
+
+- **What:** `BookingService` gains the `getAddonItems(bookingId)` method. The
+  method returns an `AddonItem[]`. Each `AddonItem` gives the detailed add-on
+  data for one booking item. It keeps the item refid, the option refids, the
+  reservation statuses, and every option. A canceled option stays in the list.
+  The `listAddons` method still returns the clean, grouped add-ons. The package
+  now exports the `AddonItem` and `AddonItemOption` types.
+- **Why:** a caller needs the detailed add-on data that `listAddons` removes.
+- **Caller action:** none for the current behavior. To read the detailed items,
+  call `getAddonItems`. The method does not need `fullCustomerAccess`. The method
+  throws for no booking or for more than one booking, the same as `listAddons`.
+
+---
+
 ## 1.4.0
 
 ### `BookingService.create` accepts a `resellerId` `[additive]`

@@ -1,45 +1,25 @@
 /**
  * Pure mappers between the raw `sales` add-ons response and the add-on models.
  *
- * `parseSaleNode` produces the internal, detail-rich {@link AddonItem} model
- * (refids + reservation statuses) that the service uses to build add/cancel
- * mutations. `toBookingAddon` collapses one internal item into the clean,
- * public {@link BookingAddon}. The internal model is intentionally not exported
- * from the package's public entry point.
+ * `parseSaleNode` produces the detail-rich {@link AddonItem} model (refids +
+ * reservation statuses) that the service uses to build add/cancel mutations and
+ * exposes through {@link BookingService.getAddonItems}. `toBookingAddon`
+ * collapses one item into the clean, grouped {@link BookingAddon}.
  */
-import type { BookingAddon, BookingAddonOption } from "../../../models/peek/booking-addon.js";
+import type {
+  AddonItem,
+  AddonItemOption,
+  BookingAddon,
+  BookingAddonOption,
+} from "../../../models/peek/booking-addon.js";
 import {
   ADDON_OPTION_STATUS_CANCELED,
-  type AddonGqlPrice,
   type SalesAddonBookingNode,
   type SalesAddonItemNode,
 } from "./addon-queries.js";
 
 const ERROR_INCONSISTENT_ADDON_ITEM_ID =
   "Add-on group contains options with mismatched item IDs";
-
-/** One add-on option on a booking, with the refids/statuses needed to mutate it. */
-export interface AddonItemOption {
-  itemId: string;
-  optionId: string;
-  itemName: string;
-  optionName: string;
-  optionRefid: string;
-  optionReservationStatus: string;
-  itemReservationStatus: string;
-  itemRefid: string;
-}
-
-/** One add-on item on a booking (internal; grouped by add-on item). */
-export interface AddonItem {
-  bookingId: string;
-  displayId: string;
-  orderId: string;
-  total: AddonGqlPrice | null;
-  bookingQuoteRefid: string;
-  bookingQuoteReservationStatus: string;
-  addonItemOptions: AddonItemOption[];
-}
 
 /**
  * Converts a single booking node into the internal {@link AddonItem}[] model.

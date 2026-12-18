@@ -40,6 +40,7 @@ import type {
   RefundResult,
 } from "../../../models/peek/booking-payment.js";
 import type {
+  AddonItem,
   BookingAddons,
   BookingAddonsMutationResult,
 } from "../../../models/peek/booking-addon.js";
@@ -57,11 +58,7 @@ import {
   type UpsertBookingFieldResponsesResponse,
 } from "./metadata-queries.js";
 import { fromPaymentsOnFileResponse } from "./payments-on-file-converter.js";
-import {
-  type AddonItem,
-  parseSaleNode,
-  toBookingAddon,
-} from "./addon-converter.js";
+import { parseSaleNode, toBookingAddon } from "./addon-converter.js";
 import {
   isCustomQuestionId,
   resolveCustomQuestionAnswers,
@@ -802,6 +799,18 @@ export class BookingService {
       throw new Error("Failed to create invoice link");
     }
     return { bookingId: normalized, orderId, invoiceLink: url };
+  }
+
+  /**
+   * Returns the detailed add-on items on a booking, before grouping — one entry
+   * per booking item, with item/option refids and reservation statuses, and
+   * every option (including canceled ones). For the clean, grouped view, use
+   * {@link listAddons}.
+   */
+  async getAddonItems(bookingId: string): Promise<AddonItem[]> {
+    assertBookingId(bookingId);
+    const { items } = await this.fetchBookingSale(bookingId);
+    return items;
   }
 
   /** Returns the add-ons on a booking, grouped by add-on item (clean model). */
